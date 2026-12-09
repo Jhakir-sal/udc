@@ -22,7 +22,8 @@ COPY previews ./previews
 
 RUN npm run test:media
 ARG PRODUCTION_SITE_URL
-RUN npm run build
+RUN npm run build \
+    && chmod -R a+rX /app/dist/public
 RUN npm prune --omit=dev
 
 FROM base AS runtime

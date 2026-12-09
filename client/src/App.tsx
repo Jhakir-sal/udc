@@ -19,6 +19,7 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import FuneralHomePortal from "@/pages/funeral-home-portal";
 import Landing from "@/pages/landing";
 import Login from "@/pages/login";
+import GetStarted from "@/pages/get-started";
 import FamilyRegister from "@/pages/family-register";
 import Register from "@/pages/register";
 import ForgotPassword from "@/pages/forgot-password";
@@ -267,6 +268,7 @@ function AppContent() {
     if (path.startsWith("/referral-confirmation/")) return withPublicShell(<Login />);
     if (path.startsWith("/heartplan/advisor/")) return withPublicShell(<Login />);
     if (path === "/login" || path === "/team-login" || path === "/team-register" || path === "/auth/complete") return withPublicShell(<Login />);
+    if (path === "/get-started") return withPublicShell(<GetStarted />);
     if (path === "/family-register") return withPublicShell(<FamilyRegister />);
     if (path === "/register") return withPublicShell(<Register />);
     if (path === "/heartplan") return withPublicShell(<HeartPlanRegister />);
@@ -286,6 +288,7 @@ function AppContent() {
   if (path.startsWith("/referral-confirmation/")) return withPublicShell(<ReferralConfirmationPage />);
   if (path.startsWith("/heartplan/advisor/")) return withPublicShell(<HeartPlanAdvisorPage />);
   const isDemoAccount = !!(user as any)?.isDemoAccount;
+  if (path === "/get-started") return isDemoAccount ? withPublicShell(<GetStarted />) : <CanonicalRedirect to={destination} />;
   if (isDemoAccount && path === "/") return withPublicShell(<Landing />);
   if (isDemoAccount && (path === "/demo" || path === "/demo/select")) return withPublicShell(<DemoExperienceSelector />);
   if (isDemoAccount && path === "/demo/heartplan") return withPublicShell(<DemoHeartPlanExperience />);

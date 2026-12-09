@@ -46,11 +46,13 @@ async function expectPublicShell(page: Page) {
 }
 
 const signedOutEntryPages = [
+  ["/get-started", "Get started"],
   ["/register", "Create your account"],
   ["/family-register", "Invitation link unavailable"],
   ["/heartplan-register", "Create your HeartPlan"],
   ["/login", "Welcome back"],
   ["/team-login", "Welcome back"],
+  ["/team-register", "Welcome back"],
   ["/forgot-password", "Reset Password"],
   ["/demo", "Choose the experience you want to explore"],
   ["/demo/heartplan", "Your HeartPlan"],
@@ -79,22 +81,64 @@ test("signed-out entry pages use the public shell without exposing protected inv
 async function expectEntryLinks(page: Page) {
   const nav = page.getByRole("navigation", { name: "Public navigation" });
   for (const [label, href] of [
-    ["Family sign in", "/login"],
+    ["Sign in", "/login"],
     ["Partner portal", "/blockchain"],
-    ["Make a HeartPlan", "/heartplan-register"],
-    ["Create account", "/register"],
-    ["Team sign in", "/team-login"],
-    ["View demo", "/demo"],
+    ["Get started", "/get-started"],
   ]) {
     await expect(nav.first().getByRole("link", { name: label })).toHaveAttribute("href", href);
   }
   await page.setViewportSize({ width: 768, height: 720 });
   await page.getByRole("button", { name: "Open navigation menu" }).click();
-  for (const href of ["/login", "/blockchain", "/heartplan-register", "/register", "/team-login", "/demo"]) {
+  for (const href of ["/login", "/blockchain", "/get-started"]) {
     await expect(nav.last().locator(`a[href="${href}"]`)).toHaveCount(1);
   }
   await page.setViewportSize({ width: 1536, height: 720 });
 }
+
+test("public navigation presents links in the same order on desktop and mobile", async ({ page }) => {
+  await mockSession(page, "signed-out");
+  await page.goto("/legal/terms");
+  const expected = ["End-of-Life Concierge", "Get started", "Sign in", "Partner portal"];
+  await expect(page.getByRole("navigation", { name: "Public navigation" }).first().locator("a")).toHaveText(expected);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await expect(page.locator("#public-mobile-navigation a")).toHaveText(expected);
+});
+
+test("the entire header logo links home on desktop and mobile in both themes", async ({ page }) => {
+  test.setTimeout(120_000);
+  await mockSession(page, "signed-out");
+  for (const width of [390, 1536]) {
+    await page.setViewportSize({ width, height: 720 });
+    for (const theme of ["light", "dark"]) {
+      for (const fraction of [0.1, 0.9]) {
+        await page.goto("/legal/terms");
+        await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");
+        const logo = page.getByRole("link", { name: "Steps After Life home" });
+        await expect(logo).toHaveAttribute("draggable", "false");
+        const bounds = await logo.boundingBox();
+        if (!bounds) throw new Error("Header logo is not visible");
+        const x = bounds.x + bounds.width * fraction;
+        const y = bounds.y + bounds.height / 2;
+        expect(await page.evaluate(({ x, y }) => {
+          const target = document.elementFromPoint(x, y);
+          return !!target?.matches('a[aria-label="Steps After Life home"]')
+            && getComputedStyle(target).cursor === "pointer";
+        }, { x, y })).toBe(true);
+        await page.mouse.click(x, y);
+        await expect(page).toHaveURL(/\/$/);
+      }
+    }
+  }
+});
+
+test("the demo remains accessible from the landing page", async ({ page }) => {
+  await mockSession(page, "signed-out");
+  await page.goto("/");
+  await page.getByRole("link", { name: "Explore the demo" }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(page.getByText("Choose the experience you want to explore", { exact: true })).toBeVisible();
+});
 
 test("compact navigation remains usable between the xl and 2xl breakpoints", async ({ page }) => {
   await mockSession(page, "signed-out");
@@ -102,7 +146,44 @@ test("compact navigation remains usable between the xl and 2xl breakpoints", asy
   await page.goto("/legal/terms");
   await page.getByRole("button", { name: "Open navigation menu" }).click();
   await expect(page.locator("#public-mobile-navigation")).toBeVisible();
-  await expect(page.locator("#public-mobile-navigation").getByRole("link", { name: "Create account" })).toBeVisible();
+  await expect(page.locator("#public-mobile-navigation").getByRole("link", { name: "Get started" })).toBeVisible();
+});
+
+test("get started offers both existing registration journeys and universal sign-in", async ({ page }) => {
+  await mockSession(page, "signed-out");
+  await page.goto("/login");
+  await page.getByTestId("link-register").click();
+  await expect(page).toHaveURL(/\/get-started$/);
+  const content = page.locator("#public-page-content");
+  await expect(content.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+  await content.getByRole("link", { name: "Create a family account" }).click();
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(content.getByText("Create your account", { exact: true })).toBeVisible();
+  await page.goto("/get-started");
+  await content.getByRole("link", { name: "Create a HeartPlan" }).click();
+  await expect(page).toHaveURL(/\/heartplan-register$/);
+  await expect(content.getByText("Create your HeartPlan", { exact: true })).toBeVisible();
+});
+
+test("direct partner registration links retain their offer context", async ({ page }) => {
+  await mockSession(page, "signed-out");
+  await page.goto("/heartplan-register?partner=prudential");
+  await expect(page).toHaveURL(/\/heartplan-register\?partner=prudential$/);
+  await expect(page.getByRole("img", { name: "Prudential" })).toBeVisible();
+  await page.goto("/heartplan-register?orsa_offer=1");
+  await expect(page).toHaveURL(/\/heartplan-register\?orsa_offer=1$/);
+  await expect(page.locator("#public-page-content").getByText("Create your HeartPlan", { exact: true })).toBeVisible();
+});
+
+test("mobile navigation opens the registration choice", async ({ page }) => {
+  await mockSession(page, "signed-out");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await page.locator("#public-mobile-navigation").getByRole("link", { name: "Get started" }).click();
+  await expect(page).toHaveURL(/\/get-started$/);
+  await expect(page.locator("#public-page-content").getByRole("link", { name: "Create a family account" })).toBeVisible();
+  await expect(page.locator("#public-page-content").getByRole("link", { name: "Create a HeartPlan" })).toBeVisible();
 });
 
 test("signed-in non-demo accounts keep registration and demo pages inside private routing", async ({ page }) => {
@@ -121,6 +202,9 @@ test("signed-in non-demo accounts keep registration and demo pages inside privat
   await page.goto("/settings");
   await expect(page.getByTestId("button-sidebar-toggle")).toBeVisible();
   await expect(page.locator("#public-page-content")).toHaveCount(0);
+  await page.goto("/get-started");
+  await expect(page).toHaveURL(/\/heartplan$/);
+  await expect(page.getByTestId("button-sidebar-toggle")).toBeVisible();
 });
 
 for (const session of ["family", "admin"] as const) {
@@ -150,16 +234,18 @@ test("demo accounts can still open demo pages in the public shell", async ({ pag
 test("demo entry links lead to accessible experiences, not registration or the private portal", async ({ page }) => {
   await mockSession(page, "demo");
   for (const [label, destination] of [
-    ["Create account", "/demo/family"],
-    ["Make a HeartPlan", "/demo/heartplan"],
-    ["Partner portal", "/demo/partner"],
+    ["Create a family account", "/demo/family"],
+    ["Create a HeartPlan", "/demo/heartplan"],
   ]) {
-    await page.goto("/legal/terms");
-    await page.getByRole("navigation", { name: "Public navigation" }).first().getByRole("link", { name: label }).click();
+    await page.goto("/get-started");
+    await page.locator("#public-page-content").getByRole("link", { name: label }).click();
     await expect(page).toHaveURL(new RegExp(`${destination}$`));
     await expectPublicShell(page);
     await expect(page.getByRole("heading", { name: "404 Page Not Found" })).toHaveCount(0);
   }
+  await page.goto("/legal/terms");
+  await page.getByRole("navigation", { name: "Public navigation" }).first().getByRole("link", { name: "Partner portal" }).click();
+  await expect(page).toHaveURL(/\/demo\/partner$/);
 });
 
 for (const session of ["signed-out", "planner", "family", "admin"] as const) {
@@ -174,8 +260,7 @@ for (const session of ["signed-out", "planner", "family", "admin"] as const) {
       await expectPublicShell(page);
       const nav = page.getByRole("navigation", { name: "Public navigation" });
       if (session === "signed-out") {
-        await expect(nav.first().getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/register");
-        await expect(nav.first().getByRole("link", { name: "View demo" })).toHaveAttribute("href", "/demo");
+        await expect(nav.first().getByRole("link", { name: "Get started" })).toHaveAttribute("href", "/get-started");
         if (path.startsWith("/legal/")) await expect(page.getByRole("link", { name: "Back to HeartPlan registration" })).toHaveAttribute("href", "/heartplan-register");
       } else {
         const dashboardHref = session === "admin" ? "/admin" : session === "planner" ? "/heartplan" : "/";

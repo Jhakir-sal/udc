@@ -26,7 +26,7 @@ The following UDC-only resources were deployed on November 25, 2026 in
 | PostgreSQL `udc-prd-eus2-pg01` | PostgreSQL 16, Burstable B2s, 32 GiB storage, private delegated subnet and private DNS; public network disabled and TLS required. The `udc_production` database has the fresh baseline schema and application login; no historical data was imported. Seven-day backup retention, no geo-redundancy or high availability. Storage auto-growth is disabled. |
 | Storage `udcprdeus2app01` | Standard LRS; HTTPS/TLS 1.2, shared keys and anonymous access disabled. Both `private` and `public` containers are private; versioning and seven-day blob/container soft-delete are enabled. The authenticated Blob endpoint is publicly reachable. Upload CORS allows `PUT` from the default UDC App Service hostname only. |
 | Registry `udcprdeus2acr01` | Basic, registry admin account disabled; the scanned candidate is published by digest. |
-| Key Vault `udc-prd-eus2-kv01` | RBAC, 90-day soft delete and purge protection. Generated database administrator, application connection and session secrets are stored here; the current operator has secret-management access. |
+| Key Vault `udc-prd-eus2-kv01` | RBAC, 90-day soft delete and purge protection. Database administrator, application connection, session and SendGrid secrets are stored here; the current operator has secret-management access. |
 | Network `udc-prd-eus2-vnet01` | Separate UDC address space with delegated PostgreSQL and App Service subnets and a linked private DNS zone. |
 
 Azure rejected the less expensive B1ms PostgreSQL SKU twice with
@@ -40,8 +40,8 @@ the App Service plan is billed even while the app is disabled. Confirm actual
 rates and configure a budget and alerts in Azure Cost Management.
 
 The identity has registry pull and Blob data/delegation roles scoped to the
-UDC resources, and secret-read access scoped to the session and database URL
-secrets. The `udc_app` database login has connect access and usage/create
+UDC resources, and secret-read access scoped to the session, database URL and
+SendGrid secrets. The `udc_app` database login has connect access and usage/create
 privileges on the public schema, without database-administrator privileges.
 On November 25, 2026 a temporary UDC-only private-network operator verified
 the application login, schema privilege and TLS. A guarded migration created
@@ -59,7 +59,7 @@ inbound traffic on redeployment. The later database secret, role assignment and
 image configuration are not represented in the template; review and reconcile
 this drift before making a later deployment.
 
-No custom domain, provider credentials, deployment identity/workflow or
+No custom domain, deployment identity/workflow or
 monitoring alerts have been configured. Production capacity, networking, DNS, recovery
 objectives and privacy/security requirements remain unapproved. Basic hosting
 and single-region storage/database provide no high availability; assess and
@@ -95,14 +95,22 @@ The source and scope of the real data and Blob objects are not yet established.
 The default App Service hostname is provisionally configured as
 `PUBLIC_APP_URL`; replacing it with a custom domain also requires updating
 Blob CORS and rebuilding the image's `PRODUCTION_SITE_URL`. Add provider keys
-directly to Key Vault, not to chat. For the first administrator, the next
-critical provider configuration is a UDC-owned SendGrid API key and verified
-`FROM_EMAIL`, because admin sign-in requires MFA delivery. Obtain and test
-them with controlled recipients before live use. Public family and HeartPlan
-registration return 503 in production until both a SendGrid key and an
-explicit `FROM_EMAIL` are configured; this prevents account creation without
-the ability to send verification emails. A configured key is not proof of
-delivery. Do not use the database administrator as the permanent app identity.
+directly to Key Vault, not to chat. The UDC SendGrid key is configured through
+a resolved Key Vault reference and `FROM_EMAIL` is set to the approved sender.
+A controlled test was accepted by SendGrid and its recipient confirmed
+delivery. Before activation, a private-network check found no users, HeartPlans
+or plan contacts; automatic HeartPlan contact and reminder sweeps run after
+startup and periodically thereafter.
+
+The first designated administrator was bootstrapped after mailbox control was
+confirmed. Its password was accepted and an email MFA challenge was submitted,
+but delivery and completion of that challenge remain unverified. The second
+designated administrator has not yet been created. Public family and HeartPlan
+registration are enabled; malformed requests reach validation, but an
+end-to-end registration and verification email have not yet been tested. The
+production guard returns 503 if either the SendGrid key or explicit sender is
+absent. A configured key is not proof of delivery. Do not use the database
+administrator as the permanent app identity.
 
 ### Data to inventory before import
 

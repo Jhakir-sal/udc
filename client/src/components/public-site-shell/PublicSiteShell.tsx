@@ -7,17 +7,14 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import { ThemeLogo } from "@/components/theme-logo";
 
 const publicLinks = [
-  { href: "/login", label: "Family sign in", cta: "login", desktopTestId: "button-family-login", mobileTestId: "button-family-login-menu" },
-  { href: "/blockchain", label: "Partner portal", cta: "partner_portal", desktopTestId: "button-blockchain-portal", mobileTestId: "button-blockchain-mobile" },
-  { href: "/heartplan-register", label: "Make a HeartPlan", cta: "heartplan", desktopTestId: "button-heartplan-header", mobileTestId: "button-heartplan-header-mobile" },
   { href: "/end-of-life-concierge", label: "End-of-Life Concierge", cta: null, desktopTestId: "link-concierge-header", mobileTestId: "link-concierge-header-mobile" },
-  { href: "/register", label: "Create account", cta: "register", desktopTestId: "button-family-register-desktop", mobileTestId: "button-family-register-mobile" },
-  { href: "/team-login", label: "Team sign in", cta: "team_login", desktopTestId: "button-login", mobileTestId: "button-team-login-mobile" },
-  { href: "/demo", label: "View demo", cta: "demo", desktopTestId: "button-demo", mobileTestId: "button-demo-mobile" },
+  { href: "/get-started", label: "Get started", cta: "register", desktopTestId: "button-get-started", mobileTestId: "button-get-started-mobile" },
+  { href: "/login", label: "Sign in", cta: "login", desktopTestId: "button-family-login", mobileTestId: "button-family-login-menu" },
+  { href: "/blockchain", label: "Partner portal", cta: "partner_portal", desktopTestId: "button-blockchain-portal", mobileTestId: "button-blockchain-mobile" },
 ] as const;
 
 const publicPagePaths = new Set([
-  "/", "/login", "/team-login", "/team-register", "/auth/complete",
+  "/", "/login", "/team-login", "/team-register", "/auth/complete", "/get-started",
   "/family-register", "/register", "/heartplan", "/heartplan-register",
   "/forgot-password", "/blockchain", "/demo", "/demo/select",
   "/demo/heartplan", "/demo/family", "/demo/partner", "/demo/lpoa",
@@ -51,13 +48,13 @@ function PublicSiteHeader({ signedInNonDemo, dashboardHref }: { signedInNonDemo:
       ]
     : publicLinks;
   const primaryHref = signedInNonDemo ? dashboardHref : "/login";
-  const primaryLabel = signedInNonDemo ? "Dashboard" : "Family sign in";
+  const primaryLabel = signedInNonDemo ? "Dashboard" : "Sign in";
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-background">
       <div className="mx-auto flex min-h-[4.5rem] max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Link href={signedInNonDemo ? dashboardHref : "/"} className="min-w-0 rounded-sm" aria-label="Steps After Life home">
-          <ThemeLogo className="h-auto max-h-9 w-auto max-w-full object-contain sm:max-h-10" />
+        <Link href={signedInNonDemo ? dashboardHref : "/"} className="inline-flex min-w-0 cursor-pointer select-none rounded-sm" aria-label="Steps After Life home" draggable={false}>
+          <ThemeLogo className="pointer-events-none h-auto max-h-9 w-auto max-w-full object-contain sm:max-h-10" />
         </Link>
 
         <nav aria-label="Public navigation" className="hidden items-center gap-1 2xl:flex">

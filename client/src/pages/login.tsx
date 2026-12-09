@@ -250,7 +250,7 @@ export default function Login() {
                 <div className="text-center text-sm text-muted-foreground">
                   Don't have an account?{" "}
                   <a
-                    href="/register"
+                    href="/get-started"
                     className="text-primary underline-offset-4 hover:underline"
                     data-testid="link-register"
                   >

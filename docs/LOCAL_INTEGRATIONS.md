@@ -9,11 +9,11 @@ For a new setup, see [README.md](../README.md) and
 [.env.example](../.env.example). Azure production infrastructure remains a
 [separate proposed plan](./PRODUCTION_INFRA.md).
 
-The app does not load `.env` by itself. With the existing Node 22 installation:
+The development script loads `.env` if present. With the existing Node 22 installation:
 
 ```sh
 cd ~/Developer/udc
-NODE_ENV=development ~/.nvm/versions/node/v22.23.5/bin/node --env-file=.env ./node_modules/tsx/dist/cli.mjs server/index.ts
+npm run dev
 ```
 
 The local database container must be running. Use the `PORT` already set in

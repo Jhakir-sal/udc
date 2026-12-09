@@ -20,11 +20,11 @@ and credentials, and never point local tests at production.
    the consent-ledger protection with
    `node --env-file=.env ./node_modules/tsx/dist/cli.mjs script/ensure-consent-ledger.ts`.
    The production schema process must be reviewed separately.
-4. Start the server with
-   `NODE_ENV=development node --env-file=.env ./node_modules/tsx/dist/cli.mjs server/index.ts`.
+4. Start the server with `npm run dev`.
    Open `http://localhost:5000` or the port configured in `.env`.
 
-The app and npm scripts do not automatically load `.env`. Provider setup,
+The development script loads `.env` if present; variables already exported in
+the shell take precedence. Other npm scripts do not automatically load `.env`. Provider setup,
 Azure storage, integration safety and local media testing are documented in
 [docs/LOCAL_INTEGRATIONS.md](./docs/LOCAL_INTEGRATIONS.md).
 
