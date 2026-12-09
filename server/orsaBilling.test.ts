@@ -32,6 +32,9 @@ import { users } from "@shared/models/auth";
 import { readFile } from "node:fs/promises";
 import { ORSA_RECONCILIATION_STALE_MS, reconcileOrsaBilling } from "./orsaBillingReconciler";
 
+const duringOrsaOffer = new Date("2026-06-01T12:00:00.000Z");
+const afterOrsaOffer = new Date("2026-12-02T05:00:00.000Z");
+
 test("roster skips normalized repeats but rejects invalid rows before replacement", () => {
   const invalid = validateOrsaRoster([{ email: " A@EXAMPLE.com " }, { email: "a@example.com" }, { email: "nope" }]);
   assert.equal(invalid.ok, false);
@@ -141,7 +144,8 @@ test("DB integration: shared eligibility is verified-account-only and never gran
     const members = await db.select().from(orsaRosterMembers).where(eq(orsaRosterMembers.sharedEligibilityEmail, email));
     assert.deepEqual(members.map(member => member.displayName).sort(), ["Craig Anderson", "Rachel Anderson"]);
     assert.equal(members.every(member => !member.normalizedEmail), true);
-    assert.equal((await claimOrsaInvitation(members[0].id)).disposition, "no_email");
+    assert.equal((await claimOrsaInvitation(members[0].id, duringOrsaOffer)).disposition, "no_email");
+    assert.equal((await claimOrsaInvitation(members[0].id, afterOrsaOffer)).disposition, "offer_ended");
     await setOrsaMemberActive(members[0].id, false, actorId);
     assert.equal((await accountOrsaMembership({ ...account, emailVerified: true })).orsaVerified, true);
     await setOrsaMemberActive(members[1].id, false, actorId);
@@ -456,7 +460,8 @@ test("positional imports require a deliberate first-row choice and preserve head
 });
 
 test("only active roster matching grants ORSA benefits", () => {
-  assert.equal(entitlementsForAccount("Member@Example.com", new Set(["member@example.com"]), true).heartPlanTier, "legacy");
+  assert.equal(entitlementsForAccount("Member@Example.com", new Set(["member@example.com"]), true, duringOrsaOffer).heartPlanTier, "legacy");
+  assert.equal(entitlementsForAccount("Member@Example.com", new Set(["member@example.com"]), true, afterOrsaOffer).heartPlanTier, "free");
   assert.equal(entitlementsForAccount("Member@Example.com", new Set(["member@example.com"]), false).orsaVerified, false);
   assert.equal(entitlementsForAccount("member@example.com", new Set(), true).caseServiceExempt, false);
   assert.equal(entitlementsForAccount(null, new Set(["member@example.com"]), true).orsaVerified, false);
@@ -519,7 +524,7 @@ test("DB integration: no-email rows are idempotent and never gain email-based en
     assert.equal((await accountOrsaMembership({
       id: randomUUID(), email: `no_email_${randomUUID()}@example.test`, emailVerified: true,
     })).orsaVerified, false);
-    assert.equal((await claimOrsaInvitation(initial.id)).disposition, "no_email");
+    assert.equal((await claimOrsaInvitation(initial.id, duringOrsaOffer)).disposition, "no_email");
     const [stillNoLease] = await db.select().from(orsaRosterMembers).where(eq(orsaRosterMembers.id, initial.id));
     assert.equal(stillNoLease.invitationLeaseId, null);
   } finally {
@@ -543,7 +548,7 @@ test("DB integration: name-only members remain distinct and stable on reimport",
     await upsertOrsaRoster(checked.rows, actorId);
     const again = await db.select().from(orsaRosterMembers).where(inArray(orsaRosterMembers.contactKey, keys));
     assert.deepEqual(new Set(again.map(member => member.id)), new Set(first.map(member => member.id)));
-    assert.equal((await claimOrsaInvitation(first[0].id)).disposition, "no_email");
+    assert.equal((await claimOrsaInvitation(first[0].id, duringOrsaOffer)).disposition, "no_email");
   } finally {
     await db.delete(orsaRosterAudits).where(eq(orsaRosterAudits.actorUserId, actorId));
     await db.delete(orsaRosterMembers).where(inArray(orsaRosterMembers.contactKey, keys));
@@ -565,7 +570,7 @@ test("DB integration: malformed contact values cannot become outreach destinatio
     assert.ok(member);
     assert.equal(member.normalizedEmail, null);
     assert.equal(member.normalizedPhone, null);
-    assert.equal((await claimOrsaInvitation(member.id)).disposition, "no_email");
+    assert.equal((await claimOrsaInvitation(member.id, duringOrsaOffer)).disposition, "no_email");
   } finally {
     await db.delete(orsaRosterAudits).where(eq(orsaRosterAudits.actorUserId, actorId));
     await db.delete(orsaRosterMembers).where(eq(orsaRosterMembers.contactKey, key));
@@ -677,7 +682,7 @@ test("DB integration: verification racing a sending lease retains accepted state
   const userId = randomUUID();
   const email = `orsa_race_${randomUUID()}@example.test`;
   const actorId = randomUUID();
-  const now = new Date();
+  const now = duringOrsaOffer;
   await db.insert(orsaRosterMembers).values({ id: memberId, normalizedEmail: email, active: true });
   try {
     const claim = await claimOrsaInvitation(memberId, now);
@@ -787,7 +792,7 @@ test("DB integration: uncertain and stale invitation sends require explicit retr
   const memberId = randomUUID();
   const actorId = randomUUID();
   const email = `orsa_retry_${randomUUID()}@example.test`;
-  const now = new Date();
+  const now = duringOrsaOffer;
   await db.insert(orsaRosterMembers).values({ id: memberId, normalizedEmail: email, active: true });
   try {
     const first = await claimOrsaInvitation(memberId, now);
@@ -824,7 +829,7 @@ test("DB integration: pre-existing unverified accounts require verification reco
   const memberId = randomUUID();
   const userId = randomUUID();
   const email = `orsa_attention_${randomUUID()}@example.test`;
-  const now = new Date();
+  const now = duringOrsaOffer;
   await db.insert(orsaRosterMembers).values({ id: memberId, normalizedEmail: email, active: true });
   await db.insert(users).values({
     id: userId,
@@ -1959,7 +1964,8 @@ test("DB integration: repeated worker runs activate one NER binding and configur
       reconcileOrsaBilling(stripe, { now }),
       reconcileOrsaBilling(stripe, { now }),
     ]);
-    assert.equal(first.completed + second.completed, 2);
+    // The second sweep may see the binding before or after the first activates it.
+    assert.ok([1, 2].includes(first.completed + second.completed));
     assert.equal(scheduleCreates, 1);
     assert.equal(scheduleUpdates, 1);
     const [binding] = await db.select().from(nerSubscriptionBindings)
