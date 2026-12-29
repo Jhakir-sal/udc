@@ -48,12 +48,13 @@ test("case-scoped referral tracking, preview confirmation, duplicate prevention 
   const [adminId, ownerId, otherId, certId, otherCertId] = Array.from({ length: 5 }, () => randomUUID());
   let configured = true;
   let accepted = true;
+  let duringSend: (() => Promise<void>) | undefined;
   const sent: any[] = [];
   const app = express();
   app.use(express.json());
   registerEstateReferralRoutes(app, (req: any, _res, next) => {
     req.session = { userId: req.header("x-test-actor") }; next();
-  }, { configured: () => configured, send: async mail => { sent.push(mail); return accepted; } });
+  }, { configured: () => configured, send: async mail => { sent.push(mail); await duringSend?.(); return accepted; } });
   const server = createServer(app);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -107,11 +108,25 @@ test("case-scoped referral tracking, preview confirmation, duplicate prevention 
     const sendPath = `/requests/${preview.data.id}/send`;
     assert.equal((await request("POST", sendPath, {})).status, 400);
     assert.equal((await request("POST", sendPath, { confirmed: true }, adminId, otherCertId)).status, 404);
+    // Hold the locks a duplicate send takes (referral, then request) while the
+    // first send records its result. Opposite lock order there would deadlock.
+    let contender: Promise<unknown> = Promise.resolve();
+    duringSend = () => new Promise<void>((locked, failed) => {
+      contender = db.transaction(async tx => {
+        await tx.select().from(estateReferrals).where(eq(estateReferrals.certificateId, certId)).for("update");
+        locked();
+        await new Promise(resolve => setTimeout(resolve, 250));
+        await tx.select().from(estateReferralRequests).where(eq(estateReferralRequests.id, preview.data.id)).for("update");
+      });
+      contender.catch(failed);
+    });
     const pair = await Promise.all([
       request("POST", sendPath, { confirmed: true }),
       request("POST", sendPath, { confirmed: true }),
     ]);
     assert.deepEqual(pair.map(p => p.status).sort(), [200, 409]);
+    await contender;
+    duringSend = undefined;
     assert.equal(sent.length, 1);
     assert.equal(sent[0].text, preview.data.text);
     assert(!("cc" in sent[0]));

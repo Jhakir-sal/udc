@@ -201,6 +201,9 @@ export function registerEstateReferralRoutes(app: Express, authenticated: Reques
     } catch { submitted = false; }
     finally { if (timeout) clearTimeout(timeout); }
     await db.transaction(async tx => {
+      // Lock the referral before the request, matching the claim above. The
+      // opposite order deadlocks with a duplicate send and loses this result.
+      await tx.select({ id: estateReferrals.id }).from(estateReferrals).where(eq(estateReferrals.id, draft.referralId)).for("update");
       await tx.update(estateReferralRequests).set({
         status: submitted ? "submitted" : "needs_review", submittedAt: submitted ? new Date() : null,
       }).where(eq(estateReferralRequests.id, draft.id));
