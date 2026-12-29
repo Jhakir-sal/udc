@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import {
-  ArrowDown, ArrowRight, Check, ChevronDown, ClipboardList, Cross, HeartHandshake,
+  ArrowDown, ArrowRight, Check, ClipboardList, Cross, HeartHandshake,
   MapPin, Phone, Plane, ShieldCheck, Sparkles, Users, Wallet,
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
+import { SalFaqList } from "@/components/sal-faq-list";
 import "@/pages/concierge.css";
 import { usePageMetadata } from "@/hooks/use-page-metadata";
 
@@ -17,7 +18,7 @@ const groups = [
   { icon: Wallet, title: "Household, finances & paperwork", items: ["Help keep essential bills and payments organized", "Organize account information through authorized channels", "Coordinate packing, shipping and practical household details"] },
   { icon: HeartHandshake, title: "Spiritual & emotional support", items: ["Contact a clergy member or chaplain on your behalf", "Offer a steady, caring presence", "Coordinate in-person support when available and agreed"] },
 ];
-const faqs = [
+const faqs: [string, string][] = [
   ["What does End-of-Life Concierge cost?", "Every family's needs are different. We will discuss the scope of support and any costs with you before you decide whether to engage us."],
   ["Do you work outside Naples?", "Yes. We serve families nationwide, with a local team in Naples, Florida."],
   ["How soon can support begin?", "Timing depends on your needs and our availability. We will talk through what is happening and confirm what we can take on before any engagement."],
@@ -36,7 +37,6 @@ export default function EndOfLifeConciergePage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<null | { notificationAccepted: boolean }>(null);
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -149,10 +149,7 @@ export default function EndOfLifeConciergePage() {
 
       <section className="sal-section sal-faq">
         <div className="sal-faq-intro"><p className="sal-eyebrow">CLEAR ANSWERS, NO PRESSURE</p><h2>Questions families<br /><em>often ask</em></h2><p>If you don't see your question here, we're happy to talk.</p><a href="tel:8885572083" className="sal-text-link">{phone} <ArrowRight /></a></div>
-        <div className="sal-faq-list">{faqs.map(([question, answer], index) => <div className="sal-faq-item" key={question}>
-          <button type="button" aria-expanded={openFaq === index} onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{question}</span><ChevronDown aria-hidden="true" /></button>
-          {openFaq === index && <p>{answer}</p>}
-        </div>)}</div>
+        <SalFaqList faqs={faqs} />
       </section>
 
       <section id="contact" className="sal-contact">

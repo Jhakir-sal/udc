@@ -1,0 +1,34 @@
+/* Get started reuses the concierge page's sal-* styles; only its differences live here. */
+/* The hero fills the first screen, so signing up is the only thing to do here. */
+.sal-start{display:flex;flex-direction:column;min-height:calc(100dvh - 4.5rem)}
+.sal-start .sal-hero{flex:1}
+.sal-start .sal-trust a{font-weight:600;text-underline-offset:3px}
+.sal-start .sal-hero h1{font-size:clamp(2.6rem,4.4vw,4.3rem);margin-bottom:18px}
+.sal-start .sal-hero-copy{padding-top:52px;padding-bottom:52px}
+.sal-start-label{text-transform:uppercase}
+.sal-start-choices{display:grid;gap:12px;margin-top:28px;max-width:560px}
+.sal-start-choice{display:grid;grid-template-columns:44px 1fr 20px;gap:16px;align-items:center;padding:18px 20px;background:var(--sal-paper);border:1px solid #d9d5c5;border-radius:3px;text-decoration:none;transition:background-color .2s,border-color .2s}
+.sal-start-choice:hover{border-color:#394f40;background:#fffdf7}
+.sal-start-choice:focus-visible{outline:2px solid #819780;outline-offset:3px}
+.sal-start-choice .sal-service-icon{width:44px;height:44px;margin:0}
+.sal-start-choice strong{display:block;font:600 1.2rem/1.25 var(--font-serif)}
+.sal-start-choice small{display:block;font-size:.86rem;line-height:1.5;color:#59665c;margin-top:4px}
+.sal-start-choice>svg{width:20px;transition:transform .2s}
+.sal-start-choice:hover>svg{transform:translateX(3px)}
+.sal-start-primary{background:#344b3b;border-color:#344b3b;color:#fbf8ef!important}
+.sal-start-primary:hover{background:#263c2e;border-color:#263c2e}
+.sal-start-primary small{color:#dfe4d8}
+.sal-start-primary .sal-service-icon{background:#4a6152;color:#f3efe4}
+.sal-start-signin{font-size:.92rem;color:#59665c;margin:20px 0 0}
+.sal-start-signin a{font-weight:600;color:var(--sal-ink);text-underline-offset:3px}
+@media(max-width:600px){
+ .sal-start .sal-hero-image{flex:1 0 120px;height:auto}
+ .sal-start .sal-hero-copy{padding:28px 22px 24px}
+ .sal-start .sal-hero h1{font-size:clamp(2.2rem,9.5vw,2.9rem)}
+ .sal-start-choices{margin-top:20px}
+ .sal-start-choice{padding:15px 16px;gap:13px}
+ .sal-start-signin{margin-top:16px}
+}
+/* Extends the photo past the left edge so the bedpost in it is cropped out. */
+.sal-start .sal-hero-image{position:relative;overflow:hidden;background:none}
+.sal-start .sal-hero-image::before{content:"";position:absolute;inset:0 0 0 -46%;background:url("../../../attached_assets/generated_images/end-of-life-concierge-hands.jpg") center 48%/cover no-repeat}

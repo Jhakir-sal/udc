@@ -7,7 +7,8 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import { ThemeLogo } from "@/components/theme-logo";
 
 const publicLinks = [
-  { href: "/end-of-life-concierge", label: "End-of-Life Concierge", cta: null, desktopTestId: "link-concierge-header", mobileTestId: "link-concierge-header-mobile" },
+  // Hidden from the header for now; the page itself is still live.
+  // { href: "/end-of-life-concierge", label: "End-of-Life Concierge", cta: null, desktopTestId: "link-concierge-header", mobileTestId: "link-concierge-header-mobile" },
   { href: "/get-started", label: "Get started", cta: "register", desktopTestId: "button-get-started", mobileTestId: "button-get-started-mobile" },
   { href: "/login", label: "Sign in", cta: "login", desktopTestId: "button-family-login", mobileTestId: "button-family-login-menu" },
   { href: "/blockchain", label: "Partner portal", cta: "partner_portal", desktopTestId: "button-blockchain-portal", mobileTestId: "button-blockchain-mobile" },

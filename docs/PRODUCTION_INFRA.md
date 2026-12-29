@@ -72,14 +72,15 @@ until coordinated recovery, monitoring, authorization and provider isolation
 have been validated. Synthetic recovery versions may remain in Blob and
 soft-deleted Key Vault retention until their configured retention periods expire.
 
-A local production candidate image
-(`sha256:bdebcbf902a3ee93f9c5b695873f1f5714aa8bacedfbaa0815a95ca19b41ce6a`)
-was built with the default UDC hostname using the cached Wolfi base and upgraded
-packages. A Trivy vulnerability scan found no high or critical findings. The
-image is deployed by registry manifest digest
-`sha256:042691997e27d2a00895d131a356e25775a6d02afe2c54b92cb5966bdae5af0d`.
-Public checks verified the home page, an unauthenticated admin denial and a
-database-backed invitation lookup. SCM returned 403 from an external client.
+On December 8, 2026, commit `e961b31bbde17953eb038b4f9c47a229243bff89`
+was built with the production hostname, scanned with Trivy (no high or critical
+findings), and manually deployed by registry manifest digest
+`sha256:18531df4ce6195abf8625c635c0633255a6a56ba7990871ac4e89555da401b36`.
+Public checks verified the new Get started page, home page, SOC 2 badge, and
+unauthenticated admin denial. The previous registry digest is
+`sha256:042691997e27d2a00895d131a356e25775a6d02afe2c54b92cb5966bdae5af0d`;
+retain it for rollback. The previous release also passed a database-backed
+invitation lookup and an external SCM access check.
 
 The generated [baseline migration](../migrations/0000_baseline.sql) and
 [consent trigger migration](../migrations/0001_consent_ledger.sql) were
@@ -344,17 +345,17 @@ moderate findings. No exceptions have been approved. See
 [IMAGE_VULNERABILITY_TRIAGE.md](./IMAGE_VULNERABILITY_TRIAGE.md) for the
 complete inventories, limitations, and remediation requirements; counts may
 change with the image and database.
-CI must pass before deployment. GitHub-hosted CI, image publication and Azure
-deployment have not been verified.
+CI must pass before deployment. GitHub-hosted CI passed for commit `e961b31`;
+the production image was separately published and deployed manually. CI builds
+and scans an image but does not publish or deploy it.
 
 The currently authenticated GitHub account has write, but not admin, access
 to `Jhakir-sal/udc`; `main` is unprotected and no environments were visible.
 Actions settings returned HTTP 403. A repository administrator must configure
 and verify the branch and environment protections before staging deployment.
 The Container Registry resource provider is now registered in the subscription.
-The local migration changes and workflows are uncommitted and therefore cannot
-yet be dispatched from `main`. Provider sandbox credentials are not configured
-or verified. Do not bypass these prerequisites.
+Provider sandbox credentials are not configured or verified. Do not bypass
+these prerequisites.
 
 [Deploy UDC staging](../.github/workflows/deploy-staging.yml) is manual and
 reruns CI with the complete Playwright suite. After CI succeeds, the deployment

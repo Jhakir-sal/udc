@@ -98,11 +98,20 @@ async function expectEntryLinks(page: Page) {
 test("public navigation presents links in the same order on desktop and mobile", async ({ page }) => {
   await mockSession(page, "signed-out");
   await page.goto("/legal/terms");
-  const expected = ["End-of-Life Concierge", "Get started", "Sign in", "Partner portal"];
+  const expected = ["Get started", "Sign in", "Partner portal"];
   await expect(page.getByRole("navigation", { name: "Public navigation" }).first().locator("a")).toHaveText(expected);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Open navigation menu" }).click();
   await expect(page.locator("#public-mobile-navigation a")).toHaveText(expected);
+});
+
+test("the concierge page stays available without a header link", async ({ page }) => {
+  await mockSession(page, "signed-out");
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Public navigation" }).first().locator('a[href="/end-of-life-concierge"]')).toHaveCount(0);
+  await page.locator("#public-page-content").getByRole("link", { name: "Meet the concierge" }).click();
+  await expect(page).toHaveURL(/\/end-of-life-concierge$/);
+  await expect(page.getByRole("heading", { name: "When time is short" })).toBeVisible();
 });
 
 test("the entire header logo links home on desktop and mobile in both themes", async ({ page }) => {
