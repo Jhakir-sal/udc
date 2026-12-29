@@ -7,7 +7,7 @@ applications; external registry integration is optional and disabled by default.
 
 ## Local setup
 
-Use Node.js 24, npm, and a disposable PostgreSQL database. The application and
+Use Node.js 26, npm, and a disposable PostgreSQL database. The application and
 tests can send real messages or mutate data: use synthetic data, test accounts
 and credentials, and never point local tests at production.
 
@@ -45,7 +45,7 @@ its build requires `PRODUCTION_SITE_URL`:
 docker build --build-arg PRODUCTION_SITE_URL=https://udc.example.invalid -t udc:local .
 ```
 
-The image uses packaged Node 24 on Wolfi, runs as a non-root user and listens
+The image uses packaged Node 26 on Wolfi, runs as a non-root user and listens
 on port 5000. The image build uses npm 12's strict install-script allowlist;
 review and update `allowScripts` when approved dependency versions change.
 Runtime credentials and `PUBLIC_APP_URL` are separate from build arguments.

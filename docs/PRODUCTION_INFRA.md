@@ -151,7 +151,7 @@ UDC monitoring -> logs, metrics and alerts
 | Resource | Proposed purpose and decisions still needed |
 |---|---|
 | UDC resource group(s) | Own resources, tags, access controls and cost reporting. Separate production and non-production; decide subscription, region and isolation. |
-| Linux App Service plan, app and staging slot | Host the Node 24 image on port 5000; configure `WEBSITES_PORT=5000`, HTTPS, custom domain and certificate. Select capacity and deployment strategy after testing. Provision non-production separately with its own data and provider credentials. |
+| Linux App Service plan, app and staging slot | Host the Node 26 image on port 5000; configure `WEBSITES_PORT=5000`, HTTPS, custom domain and certificate. Select capacity and deployment strategy after testing. Provision non-production separately with its own data and provider credentials. |
 | Azure Container Registry | Store UDC images with immutable version/digest references; grant only the needed image-pull permission. |
 | Azure Database for PostgreSQL Flexible Server | UDC application data and PostgreSQL sessions; plan capacity, TLS, firewall/private networking, restore and backup retention. Test the actual Node/PostgreSQL TLS configuration, including certificate validation. |
 | Azure Storage account | UDC Blob objects in `private` and `public` containers, **both private**. Choose redundancy, access/network rules, retention and restore strategy. Browser access must work with any private-network restrictions. |

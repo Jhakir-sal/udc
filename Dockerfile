@@ -1,7 +1,9 @@
 FROM cgr.dev/chainguard/wolfi-base:latest AS base
 
+# Public Wolfi stopped updating nodejs-24 at 24.22.3, so use the Node 26 LTS
+# package. The minimum version fails the build rather than shipping known CVEs.
 RUN apk upgrade --no-cache \
-    && apk add --no-cache nodejs-24 ffmpeg-9.1 libstdc++ 'libxml2-16>=2.15.4-r4'
+    && apk add --no-cache 'nodejs-26>=26.15.1-r0' ffmpeg-9.1 libstdc++ 'libxml2-16>=2.15.4-r4'
 
 WORKDIR /app
 
