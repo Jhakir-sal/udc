@@ -1,20 +1,13 @@
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Loader2, Phone, CheckCircle, ArrowRight, ShieldCheck, LogOut } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { serverMessage } from "@/lib/auth-utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatPhone } from "@/lib/utils";
-import logoHorizontalWhite from "@assets/logo-horizontal-white.png";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
+import { AuthPage } from "@/components/auth-page";
+import { CodeInput, PhoneField, SubmitButton } from "@/components/signup-form";
 
 type VerificationStep = "phone" | "verify-phone" | "id-verification" | "complete";
 
@@ -25,12 +18,11 @@ export default function CompleteVerification() {
   const [step, setStep] = useState<VerificationStep>("phone");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
-  const [devCode, setDevCode] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
-      if (user.phoneVerified && user.idVerificationStatus !== "verified") {
-        setStep("id-verification");
+      if (user.phoneVerified) {
+        setStep(user.idVerificationStatus === "verified" ? "complete" : "id-verification");
       } else if (!user.phoneVerified) {
         setStep("phone");
         if (user.phoneNumber) {
@@ -40,27 +32,32 @@ export default function CompleteVerification() {
     }
   }, [user]);
 
+  // Stripe confirms the ID check in the background, so keep looking for the
+  // result after the visitor returns instead of asking them to start again.
+  const idCheckPending = step === "id-verification" && user?.idVerificationStatus === "pending";
+  useEffect(() => {
+    if (!idCheckPending) return;
+    const timer = window.setInterval(() => queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] }), 5000);
+    return () => window.clearInterval(timer);
+  }, [idCheckPending]);
 
   const sendPhoneVerificationMutation = useMutation({
     mutationFn: async (data: { phoneNumber: string }) => {
       const response = await apiRequest("POST", "/api/auth/send-verification-to-existing-user", data);
       return response.json();
     },
-    onSuccess: (data: any) => {
+    onSuccess: () => {
       setStep("verify-phone");
-      // In development mode, the server returns the code for testing
-      if (data.devCode) {
-        setDevCode(data.devCode);
-      }
+      setVerificationCode("");
       toast({
         title: "Code sent",
-        description: "We sent a verification code to your email.",
+        description: "We texted a verification code to your phone.",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Failed to send code",
-        description: error.message || "Could not send verification code",
+        description: serverMessage(error, "Could not send verification code"),
         variant: "destructive",
       });
     },
@@ -82,7 +79,7 @@ export default function CompleteVerification() {
     onError: (error: any) => {
       toast({
         title: "Verification failed",
-        description: error.message || "Invalid or expired code",
+        description: serverMessage(error, "Invalid or expired code"),
         variant: "destructive",
       });
     },
@@ -117,13 +114,14 @@ export default function CompleteVerification() {
     onError: (error: any) => {
       toast({
         title: "Verification failed",
-        description: error.message || "Could not start ID verification",
+        description: serverMessage(error, "Could not start ID verification"),
         variant: "destructive",
       });
     },
   });
 
-  const handleSendCode = () => {
+  const handleSendCode = (e?: React.FormEvent) => {
+    e?.preventDefault();
     const cleaned = phoneNumber.replace(/\D/g, "");
     if (cleaned.length !== 10) {
       toast({
@@ -136,208 +134,73 @@ export default function CompleteVerification() {
     sendPhoneVerificationMutation.mutate({ phoneNumber: `+1${cleaned}` });
   };
 
-  const handleVerifyPhone = () => {
-    if (verificationCode.length !== 6) {
-      toast({
-        title: "Invalid code",
-        description: "Please enter the 6-digit code",
-        variant: "destructive",
-      });
-      return;
-    }
+  const handleVerifyPhone = (e: React.FormEvent) => {
+    e.preventDefault();
     verifyPhoneMutation.mutate({ code: verificationCode });
   };
 
+  const heading = {
+    "phone": { title: <>Add your <em>phone</em></>, lede: `${user?.firstName ? `Hi ${user.firstName}. ` : ""}We'll text you a code. It makes signing in safer.` },
+    "verify-phone": { title: <>Check your <em>texts</em></>, lede: <>Enter the six-digit code we sent to <strong>{phoneNumber}</strong>.</> },
+    "id-verification": idCheckPending
+      ? { title: <>We're checking <em>your ID</em></>, lede: "This usually takes a minute or two. This page updates by itself." }
+      : { title: <>Confirm it's <em>you</em></>, lede: user?.idVerificationStatus === "failed"
+          ? "Your last ID check didn't go through. You can try again, or call us for help."
+          : "Stripe Identity checks your ID, which helps protect your loved one's information." },
+    "complete": { title: <>You're <em>all set</em></>, lede: "Your phone and identity are confirmed." },
+  }[step];
+
   return (
-    <div className="min-h-screen flex flex-col bg-muted/30">
-      <header className="border-b bg-background">
-        <div className="container mx-auto flex items-center justify-between px-4 py-4">
-          <a href="/" className="inline-flex items-center rounded-md bg-[#32453A] px-2 py-1 dark:bg-transparent">
-            <img src={logoHorizontalWhite} alt="Steps After Life" className="h-10 w-auto" />
-          </a>
-          <Button variant="ghost" size="sm" onClick={() => logout()}>
-            <LogOut className="h-4 w-4 mr-2" />
-            Sign out
-          </Button>
+    <AuthPage
+      eyebrow="Finish setting up"
+      heading={heading.title}
+      lede={heading.lede}
+      steps={["Phone", "Identity"]}
+      currentStep={{ "phone": 0, "verify-phone": 0, "id-verification": 1, "complete": 2 }[step]}
+      aside={{ title: "Why we ask", items: [
+        "We handle sensitive accounts and documents",
+        "It helps make sure only the right people can act for your loved one",
+        <>Need a hand? Call <a href="tel:8885572083">888-557-2083</a></>,
+      ] }}
+      links={<>
+        {step === "verify-phone" && <p>Wrong number? <button type="button" className="sal-auth-inline" onClick={() => setStep("phone")}>Use a different one</button></p>}
+        <p>Not {user?.email || "you"}? <button type="button" className="sal-auth-inline" onClick={() => logout()}>Sign out</button></p>
+      </>}
+    >
+      {step === "phone" && (
+        <form onSubmit={handleSendCode} className="sal-auth-form">
+          <PhoneField value={phoneNumber} onChange={setPhoneNumber} />
+          <SubmitButton pending={sendPhoneVerificationMutation.isPending} pendingLabel="Sending your code…" data-testid="button-send-code">Text me a code</SubmitButton>
+        </form>
+      )}
+
+      {step === "verify-phone" && (
+        <form onSubmit={handleVerifyPhone} className="sal-auth-form">
+          <CodeInput value={verificationCode} onChange={setVerificationCode} testId="input-verification-code" />
+          <p className="sal-auth-hint">
+            Didn't get it?{" "}
+            <button type="button" className="sal-auth-inline" disabled={sendPhoneVerificationMutation.isPending} onClick={() => handleSendCode()}>Send a new code</button>
+          </p>
+          <SubmitButton pending={verifyPhoneMutation.isPending} pendingLabel="Checking your code…" disabled={verificationCode.length !== 6} data-testid="button-verify-code">Confirm my phone</SubmitButton>
+        </form>
+      )}
+
+      {step === "id-verification" && (
+        <div className="sal-auth-form">
+          {idCheckPending && <p className="sal-auth-note flex items-center gap-2" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Waiting for the result…</p>}
+          {idCheckPending ? (
+            <p className="sal-auth-hint">
+              Didn't finish? <button type="button" className="sal-auth-inline" disabled={startIdVerificationMutation.isPending} onClick={() => startIdVerificationMutation.mutate()} data-testid="button-start-id-verification">Start the ID check again</button>
+            </p>
+          ) : (
+            <SubmitButton type="button" onClick={() => startIdVerificationMutation.mutate()} pending={startIdVerificationMutation.isPending} pendingLabel="Starting…" data-testid="button-start-id-verification">Verify my identity</SubmitButton>
+          )}
         </div>
-      </header>
+      )}
 
-      <main className="flex-1 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="text-sm text-muted-foreground flex items-center justify-center gap-2 mb-4">
-              <span className={step === "phone" || step === "verify-phone" ? "text-primary font-medium" : ""}>
-                Phone
-              </span>
-              <ArrowRight className="h-4 w-4" />
-              <span className={step === "id-verification" ? "text-primary font-medium" : ""}>
-                ID Verify
-              </span>
-              <ArrowRight className="h-4 w-4" />
-              <span className={step === "complete" ? "text-primary font-medium" : ""}>
-                Done
-              </span>
-            </div>
-
-            {step === "phone" && (
-              <>
-                <CardTitle>Complete Your Verification</CardTitle>
-                <CardDescription>
-                  Hi {user?.firstName}, please verify your phone to secure your account.
-                </CardDescription>
-              </>
-            )}
-
-            {step === "verify-phone" && (
-              <>
-                <CardTitle>Enter Verification Code</CardTitle>
-                <CardDescription>
-                  We sent a 6-digit code to your email.
-                </CardDescription>
-                {devCode && (
-                  <div className="mt-2 p-2 bg-amber-100 dark:bg-amber-900 rounded-md text-sm">
-                    <span className="font-medium">Dev Mode:</span> Your code is <span className="font-mono font-bold">{devCode}</span>
-                  </div>
-                )}
-              </>
-            )}
-
-            {step === "id-verification" && (
-              <>
-                <CardTitle>Verify Your Identity</CardTitle>
-                <CardDescription>
-                  Final step: verify your identity for maximum account security.
-                </CardDescription>
-              </>
-            )}
-          </CardHeader>
-
-          <CardContent className="space-y-6">
-            {step === "phone" && (
-              <>
-                <div className="flex justify-center">
-                  <div className="p-4 bg-primary/10 rounded-full">
-                    <Phone className="h-8 w-8 text-primary" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Phone number</Label>
-                  <div className="flex gap-2">
-                    <div className="flex items-center px-3 bg-muted rounded-md border text-sm text-muted-foreground">
-                      +1
-                    </div>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="555-123-4567"
-                      value={formatPhone(phoneNumber)}
-                      onChange={(e) => setPhoneNumber(formatPhone(e.target.value))}
-                      data-testid="input-phone"
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    We'll send a verification code to your email
-                  </p>
-                </div>
-                <Button
-                  className="w-full"
-                  onClick={handleSendCode}
-                  disabled={sendPhoneVerificationMutation.isPending}
-                  data-testid="button-send-code"
-                >
-                  {sendPhoneVerificationMutation.isPending ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Sending code...
-                    </>
-                  ) : (
-                    "Send verification code"
-                  )}
-                </Button>
-              </>
-            )}
-
-            {step === "verify-phone" && (
-              <>
-                <div className="flex justify-center">
-                  <InputOTP
-                    maxLength={6}
-                    value={verificationCode}
-                    onChange={setVerificationCode}
-                    data-testid="input-verification-code"
-                  >
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
-                    </InputOTPGroup>
-                  </InputOTP>
-                </div>
-                <Button
-                  className="w-full"
-                  onClick={handleVerifyPhone}
-                  disabled={verifyPhoneMutation.isPending || verificationCode.length !== 6}
-                  data-testid="button-verify-code"
-                >
-                  {verifyPhoneMutation.isPending ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Verifying...
-                    </>
-                  ) : (
-                    "Verify phone"
-                  )}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => setStep("phone")}
-                >
-                  Use a different number
-                </Button>
-              </>
-            )}
-
-            {step === "id-verification" && (
-              <>
-                <div className="flex justify-center">
-                  <div className="p-4 bg-primary/10 rounded-full">
-                    <ShieldCheck className="h-8 w-8 text-primary" />
-                  </div>
-                </div>
-                <div className="space-y-4 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    To protect your account and ensure secure access to sensitive documents,
-                    we need to verify your identity.
-                  </p>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted p-3 rounded-md">
-                    <CheckCircle className="h-4 w-4 text-green-500" />
-                    <span>Your information is encrypted and secure</span>
-                  </div>
-                </div>
-                <Button
-                  className="w-full"
-                  onClick={() => startIdVerificationMutation.mutate()}
-                  disabled={startIdVerificationMutation.isPending}
-                  data-testid="button-start-id-verification"
-                >
-                  {startIdVerificationMutation.isPending ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Starting verification...
-                    </>
-                  ) : (
-                    "Start ID verification"
-                  )}
-                </Button>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </main>
-    </div>
+      {step === "complete" && (
+        <Button size="lg" className="sal-button" onClick={() => { window.location.href = "/"; }}>Go to my dashboard <ArrowRight aria-hidden="true" /></Button>
+      )}
+    </AuthPage>
   );
 }

@@ -31,7 +31,7 @@ export default function LegalDocument({ kind }: { kind: keyof typeof documents }
   const backHref = !isAuthenticated ? "/heartplan-register" : isDemoAccount ? "/demo" : user?.destination || "/";
   const backLabel = !isAuthenticated ? "Back to HeartPlan registration" : isDemoAccount ? "Back to demo" : "Back to dashboard";
   return (
-    <main className="min-h-[100dvh] bg-background px-4 py-10 sm:px-6">
+    <main className="bg-background px-4 py-10 sm:px-6">
       <article className="mx-auto max-w-3xl">
         <Link href={backHref} className="text-sm font-medium text-primary underline underline-offset-4">
           {backLabel}

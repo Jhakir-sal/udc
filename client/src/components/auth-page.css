@@ -1,0 +1,50 @@
+/* Sign-in and sign-up pages: the Get started split screen with a form in place of the choices. */
+.sal-auth{display:grid;grid-template-columns:1.02fr .98fr;background:var(--sal-cream);min-height:calc(100dvh - 4.5rem)}
+.sal-auth-main{display:grid;align-content:center;padding:56px 48px 64px max(36px,calc((100vw - 1180px)/2))}
+.sal-auth-body{max-width:500px}
+.sal-auth .sal-eyebrow{text-transform:uppercase}
+.sal-auth h1{font-size:clamp(2.3rem,3.6vw,3.3rem);line-height:1.05;margin:0 0 14px}
+.sal-auth-lede{font-size:1.02rem;line-height:1.65;color:var(--sal-dark-copy,#59665c);margin:0 0 28px}
+.sal-auth-steps{list-style:none;display:flex;gap:8px;margin:0 0 26px;padding:0}
+.sal-auth-steps li{flex:1;border-top:3px solid var(--sal-dark-line,#d9d5c5);padding-top:8px;font-size:.78rem;font-weight:500;color:var(--sal-dark-copy,#5c685e)}
+.sal-auth-steps li[data-state=done]{border-color:#819780}
+.sal-auth-steps li[data-state=current]{border-color:var(--sal-copper);color:var(--sal-ink);font-weight:700}
+.sal-auth .sal-auth-form{display:grid;gap:18px}
+.sal-auth-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sal-auth .sal-auth-field{display:grid;gap:8px;min-width:0}
+.sal-auth-hint{font-size:.82rem;line-height:1.5;color:var(--sal-dark-copy,#5c685e);margin:0}
+.sal-auth-body :is(input:not([type=checkbox]),[role=combobox]){height:48px;border-radius:3px;border-color:var(--sal-dark-line,#cfcbb9);background:var(--sal-dark-field,#fffdf7);font-size:1rem}
+.sal-auth-body fieldset{border-radius:3px;border-color:var(--sal-dark-line,#d9d5c5);padding:14px 16px 16px}
+.sal-auth .sal-button{width:100%;min-height:52px;font-size:1rem}
+.sal-auth .sal-auth-code{display:flex;justify-content:flex-start;gap:10px}
+.sal-auth .sal-auth-slot{width:52px;height:58px;font-size:1.4rem;font-weight:600;border-color:var(--sal-dark-line,#cfcbb9);background:var(--sal-dark-field,#fffdf7)}
+.sal-auth-body .sal-auth-code input{flex:1;min-width:0;max-width:60px;height:58px;padding:0;text-align:center;font-size:1.4rem;font-weight:600}
+.sal-auth-note{padding:14px 16px;background:var(--sal-paper);border:1px solid var(--sal-dark-line,#d9d5c5);border-radius:3px;font-size:.9rem;line-height:1.55;margin:0}
+.sal-auth-links{display:grid;gap:8px;margin-top:22px;font-size:.92rem;line-height:1.6;color:var(--sal-dark-copy,#59665c)}
+.sal-auth-links p{margin:0}
+.sal-auth-links a,.sal-auth-inline{font-weight:600;color:var(--sal-ink);text-decoration:underline;text-underline-offset:3px}
+.sal-auth-inline{background:none;border:0;padding:0;cursor:pointer;font-size:inherit}
+.sal-auth-inline:disabled{opacity:.6;cursor:default}
+/* clip, not hidden: hidden would stop the photo from staying in view on long forms. */
+.sal-auth-photo{position:relative;overflow:clip}
+.sal-auth-photo-inner{position:sticky;top:4.5rem;height:calc(100dvh - 4.5rem);min-height:520px;display:flex;align-items:flex-end}
+.sal-auth-photo-inner::before{content:"";position:absolute;inset:0 0 0 -46%;background:url("../../../attached_assets/generated_images/end-of-life-concierge-hands.jpg") center 48%/cover no-repeat}
+.sal-auth-aside{position:relative;background:#3c5143;color:#f8f5ea;padding:26px 30px;margin:0 36px 36px;max-width:430px}
+.sal-auth-aside h2{font:500 1.45rem/1.2 var(--font-serif)!important;letter-spacing:-.02em!important;margin:0 0 12px}
+.sal-auth-aside ul,.sal-auth-aside ol{margin:0;padding:0;list-style:none;display:grid;gap:9px;font-size:.93rem;line-height:1.5}
+.sal-auth-aside li{display:flex;gap:10px}
+.sal-auth-aside li svg{width:16px;height:16px;flex:none;margin-top:3px;color:#d3c4a1}
+.sal-auth-aside a{color:#fff;font-weight:600;white-space:nowrap}
+@media(max-width:900px){
+ .sal-auth{grid-template-columns:1fr;min-height:0}
+ .sal-auth-main{padding:32px 22px 36px}
+ .sal-auth-body{max-width:560px;margin:0 auto}
+ .sal-auth-photo-inner{position:static;height:auto;min-height:0}
+ .sal-auth-photo-inner::before{display:none}
+ .sal-auth-aside{margin:0;max-width:none;width:100%;padding:28px 22px}
+}
+@media(max-width:600px){
+ .sal-auth h1{font-size:clamp(2.1rem,9vw,2.6rem)}
+ .sal-auth .sal-auth-code{gap:7px}
+ .sal-auth .sal-auth-slot{width:46px}
+}

@@ -53,7 +53,7 @@ function PublicSiteHeader({ signedInNonDemo, dashboardHref }: { signedInNonDemo:
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-background">
-      <div className="mx-auto flex min-h-[4.5rem] max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex min-h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link href={signedInNonDemo ? dashboardHref : "/"} className="inline-flex min-w-0 cursor-pointer select-none rounded-sm" aria-label="Steps After Life home" draggable={false}>
           <ThemeLogo className="pointer-events-none h-auto max-h-9 w-auto max-w-full object-contain sm:max-h-10" />
         </Link>
@@ -177,7 +177,7 @@ export default function PublicSiteShell({ children, signedInNonDemo = false, das
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-background text-foreground" onClick={handlePublicLinkClick}>
+    <div className="public-shell flex min-h-[100dvh] flex-col bg-background text-foreground" onClick={handlePublicLinkClick}>
       <a
         href="#public-page-content"
         className="sr-only z-50 rounded-md bg-background px-4 py-2 text-foreground focus:not-sr-only focus:absolute focus:left-4 focus:top-4"

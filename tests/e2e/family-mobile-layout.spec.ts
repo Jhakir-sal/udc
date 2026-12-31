@@ -61,7 +61,7 @@ for (const viewport of viewports) {
     test("password recovery has no overflow and its primary action is usable", async ({ page }) => {
       await page.goto("/forgot-password");
 
-      await expect(page.getByRole("heading", { name: "Reset Password" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
       await expectNoHorizontalOverflow(page);
       await expectActionIsUsable(page.getByTestId("button-send-reset"), page);
     });

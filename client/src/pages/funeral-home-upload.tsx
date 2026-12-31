@@ -66,7 +66,7 @@ export default function FuneralHomeUploadPage() {
 
   const unavailable = isError || (data && ["expired", "revoked", "completed"].includes(String(data.status || data.invitationStatus || "").toLowerCase()));
   return (
-    <div className="min-h-screen bg-muted/20 px-4 py-10">
+    <div className="px-4 py-10">
       <div className="mx-auto max-w-xl">
         <header className="mb-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Building2 /></div>

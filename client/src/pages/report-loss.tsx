@@ -51,7 +51,7 @@ export default function ReportLossPage() {
   };
 
   return (
-    <div className="family-shell min-h-[100dvh] flex items-center justify-center p-4">
+    <div className="family-shell flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6 py-8">
         <div className="flex flex-col items-center gap-3">
           <div className="flex items-center gap-2 text-primary">

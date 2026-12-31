@@ -7,16 +7,16 @@
 .sal-home .sal-button{min-height:48px}
 .sal-home-label{text-transform:uppercase}
 .sal-home-demo{font-weight:600;text-underline-offset:4px}
-.sal-home-paths{font-size:.92rem;line-height:1.9;color:#59665c;margin:22px 0 0}
+.sal-home-paths{font-size:.92rem;line-height:1.9;color:var(--sal-dark-copy,#59665c);margin:22px 0 0}
 .sal-home-paths a{font-weight:600;color:var(--sal-ink);text-underline-offset:3px}
 .sal-home .sal-trust img{height:34px;width:auto}
 .sal-home .sal-services .sal-service-card{min-height:0}
-.sal-home-plan{background:#f1eee4;display:grid;grid-template-columns:.8fr 1.2fr;gap:72px;align-items:center}
+.sal-home-plan{background:var(--sal-dark-band,#f1eee4);display:grid;grid-template-columns:.8fr 1.2fr;gap:72px;align-items:center}
 .sal-home-plan .sal-hero-actions{margin-top:26px}
 .sal-home-plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:17px}
 .sal-home-plan-grid .sal-service-card:nth-child(n){grid-column:auto;min-height:0}
 .sal-home-plan-grid .sal-service-card h3{margin-bottom:8px}
-.sal-home-plan-grid .sal-service-card p{font-size:.88rem;line-height:1.65;color:#5c685e;margin:0}
+.sal-home-plan-grid .sal-service-card p{font-size:.88rem;line-height:1.65;color:var(--sal-dark-copy,#5c685e);margin:0}
 .sal-home .sal-journey-card:focus-visible{outline:2px solid #d7bd91;outline-offset:3px}
 @media(max-width:850px){.sal-home-plan{grid-template-columns:1fr;gap:36px}}
 @media(max-width:600px){

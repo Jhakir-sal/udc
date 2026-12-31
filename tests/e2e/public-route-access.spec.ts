@@ -53,7 +53,7 @@ const signedOutEntryPages = [
   ["/login", "Welcome back"],
   ["/team-login", "Welcome back"],
   ["/team-register", "Welcome back"],
-  ["/forgot-password", "Reset Password"],
+  ["/forgot-password", "Reset your password"],
   ["/demo", "Choose the experience you want to explore"],
   ["/demo/heartplan", "Your HeartPlan"],
   ["/demo/family", "Identity & authorization"],

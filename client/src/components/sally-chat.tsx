@@ -24,9 +24,7 @@ const OPEN_SALLY_HELP = "sal:open-sally-help";
 function useCaseHeaderHelp() {
   const [path] = useLocation();
   const { isAuthenticated } = useAuth();
-  return (isAuthenticated && (path === "/admin" || path.startsWith("/admin/") || path === "/heartplans"))
-    || path === "/heartplan-register"
-    || (!isAuthenticated && path === "/heartplan");
+  return isAuthenticated && (path === "/admin" || path.startsWith("/admin/") || path === "/heartplans");
 }
 
 export function CaseSallyHelpButton() {

@@ -1,18 +1,14 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { serverMessage } from "@/lib/auth-utils";
 import { apiRequest } from "@/lib/queryClient";
 import { trackAnalyticsEvent } from "@/lib/analytics";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
+import { AuthPage } from "@/components/auth-page";
+import { CodeInput, PasswordInput, SubmitButton } from "@/components/signup-form";
 
 type LoginStep = "credentials" | "2fa";
 
@@ -103,7 +99,7 @@ export default function Login() {
     onError: (error: any) => {
       toast({
         title: "Login failed",
-        description: error.message || "Invalid email or password",
+        description: serverMessage(error, "Invalid email or password"),
         variant: "destructive",
       });
     },
@@ -130,7 +126,7 @@ export default function Login() {
     onError: (error: any) => {
       toast({
         title: "Verification failed",
-        description: error.message || "Invalid or expired code",
+        description: serverMessage(error, "Invalid or expired code"),
         variant: "destructive",
       });
     },
@@ -162,204 +158,69 @@ export default function Login() {
     },
     onError: (error: any) => toast({
       title: "Could not resend code",
-      description: error.message || "Please wait and try again.",
+      description: serverMessage(error, "Please wait and try again."),
       variant: "destructive",
     }),
   });
 
+  const byText = codeSentVia === "sms";
   return (
-    <div className="family-shell flex flex-1 flex-col">
-      <main className="flex-1 flex items-center justify-center p-4 py-8 sm:p-8">
-        <Card className="family-card w-full max-w-md">
-          <CardHeader className="space-y-2 p-6 sm:p-8 sm:pb-5">
-            <CardTitle role="heading" aria-level={1} className="font-serif text-2xl">
-              {step === "credentials" ? "Welcome back" : "Two-Factor Authentication"}
-            </CardTitle>
-            <CardDescription>
-              {step === "credentials"
-                ? "Enter your email and password to continue."
-                : codeSentVia === "sms"
-                  ? `Enter the text code requested for ${codeDestination || "your verified phone"}.`
-                  : `Enter the code emailed to ${codeDestination || "your verified email"}.`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-6 pt-1 sm:px-8 sm:pb-8">
-            {step === "credentials" && (
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    data-testid="input-email"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Password</Label>
-                    <a
-                      href="/forgot-password"
-                      className="text-sm text-primary underline-offset-4 hover:underline"
-                      data-testid="link-forgot-password"
-                    >
-                      Forgot password?
-                    </a>
-                  </div>
-                  <div className="relative">
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Your password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="pr-10"
-                      data-testid="input-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-1 top-1/2 min-h-11 min-w-11 -translate-y-1/2 rounded-md text-muted-foreground hover:text-foreground"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      aria-pressed={showPassword}
-                      data-testid="button-toggle-password"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-                <Button
-                  type="submit"
-                  className="w-full min-h-12"
-                  disabled={loginMutation.isPending}
-                  data-testid="button-login-submit"
-                >
-                  {loginMutation.isPending ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Signing you in…
-                    </>
-                  ) : (
-                    "Sign In"
-                  )}
-                </Button>
-                <div className="text-center text-sm text-muted-foreground">
-                  Don't have an account?{" "}
-                  <a
-                    href="/get-started"
-                    className="text-primary underline-offset-4 hover:underline"
-                    data-testid="link-register"
-                  >
-                    Create an account
-                  </a>
-                </div>
-                {entraEnabled && (
-                  <>
-                    <div className="relative">
-                      <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t" />
-                      </div>
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full min-h-12"
-                      onClick={() => (window.location.href = "/api/login")}
-                      data-testid="button-sso-login"
-                    >
-                      Sign in with SSO
-                    </Button>
-                  </>
-                )}
-                <p className="text-center text-xs text-muted-foreground pt-2">
-                  Family, HeartPlan, team, and funeral-home accounts all sign in here.
-                </p>
-                <p className="text-center text-xs text-muted-foreground">
-                  Want text sign-in codes? Once signed in, verify your phone and enable two-factor sign-in in Account Settings. A password is still required.
-                </p>
-              </form>
-            )}
+    <AuthPage
+      eyebrow="Sign in"
+      heading={step === "credentials" ? <>Welcome <em>back</em></> : <>Confirm it's <em>you</em></>}
+      lede={step === "credentials" ? "Enter your email and password to continue."
+        : byText ? `Enter the code we texted to ${codeDestination || "your verified phone"}.`
+        : `Enter the code we emailed to ${codeDestination || "your verified email"}.`}
+      aside={{ title: "One place to sign in", items: [
+        "Family, HeartPlan, team and funeral home accounts all sign in here",
+        "Prefer text codes? Verify your phone in Account settings, then turn on two-factor sign-in",
+        <>Need a hand? Call <a href="tel:8885572083">888-557-2083</a></>,
+      ] }}
+      links={step === "credentials" && <p>Don't have an account? <a href="/get-started" data-testid="link-register">Create an account</a></p>}
+    >
+      {step === "credentials" && (
+        <form onSubmit={handleLoginSubmit} className="sal-auth-form">
+          <div className="sal-auth-field">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required data-testid="input-email" />
+          </div>
+          <div className="sal-auth-field">
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="password">Password</Label>
+              <a href="/forgot-password" className="sal-auth-inline text-sm" data-testid="link-forgot-password">Forgot password?</a>
+            </div>
+            <PasswordInput id="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required data-testid="input-password"
+              show={showPassword} onToggle={() => setShowPassword(!showPassword)} />
+          </div>
+          <SubmitButton pending={loginMutation.isPending} pendingLabel="Signing you in…" data-testid="button-login-submit">Sign in</SubmitButton>
+          {entraEnabled && (
+            <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => (window.location.href = "/api/login")} data-testid="button-sso-login">
+              Sign in with SSO
+            </Button>
+          )}
+        </form>
+      )}
 
-            {step === "2fa" && (
-              <form onSubmit={handle2FASubmit} className="space-y-6">
-                {deliveryNote && <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground" data-testid="mfa-delivery-note">{deliveryNote}</p>}
-                <div className="flex flex-col items-center space-y-4">
-                  <InputOTP
-                    maxLength={6}
-                    value={verificationCode}
-                    onChange={setVerificationCode}
-                    data-testid="input-otp"
-                  >
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
-                    </InputOTPGroup>
-                  </InputOTP>
-                </div>
-                <Button
-                  type="submit"
-                  className="w-full min-h-12"
-                  disabled={verify2FAMutation.isPending || verificationCode.length !== 6}
-                  data-testid="button-verify-2fa"
-                >
-                  {verify2FAMutation.isPending ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Verifying...
-                    </>
-                  ) : (
-                    "Verify"
-                  )}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full min-h-12"
-                  onClick={() => resendMutation.mutate(codeSentVia)}
-                  disabled={resendMutation.isPending}
-                  data-testid="button-resend-2fa"
-                >
-                  {resendMutation.isPending ? "Requesting..." : codeSentVia === "sms" ? "Resend text code" : "Resend email code"}
-                </Button>
-                {((codeSentVia === "sms" && emailAvailable) || (codeSentVia === "email" && smsAvailable)) && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full min-h-12"
-                    disabled={resendMutation.isPending || verify2FAMutation.isPending}
-                    onClick={() => resendMutation.mutate(codeSentVia === "sms" ? "email" : "sms")}
-                    data-testid="button-switch-mfa-channel"
-                  >
-                    {codeSentVia === "sms" ? "Use email instead" : "Use text instead"}
-                  </Button>
-                )}
-                <p className="text-center text-xs text-muted-foreground">Only the most recently requested code is valid. Codes expire after 10 minutes.</p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => setStep("credentials")}
-                  data-testid="button-back-login"
-                >
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back to sign in
-                </Button>
-              </form>
+      {step === "2fa" && (
+        <form onSubmit={handle2FASubmit} className="sal-auth-form">
+          {deliveryNote && <p className="sal-auth-note" data-testid="mfa-delivery-note">{deliveryNote}</p>}
+          <CodeInput value={verificationCode} onChange={setVerificationCode} testId="input-otp" />
+          <p className="sal-auth-hint">Only the newest code works. Codes expire after 10 minutes.</p>
+          <SubmitButton pending={verify2FAMutation.isPending} pendingLabel="Checking your code…" disabled={verificationCode.length !== 6} data-testid="button-verify-2fa">Continue</SubmitButton>
+          <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
+            <button type="button" className="sal-auth-inline" onClick={() => resendMutation.mutate(codeSentVia)} disabled={resendMutation.isPending} data-testid="button-resend-2fa">
+              {resendMutation.isPending ? "Sending…" : "Send a new code"}
+            </button>
+            {(byText ? emailAvailable : smsAvailable) && (
+              <button type="button" className="sal-auth-inline" disabled={resendMutation.isPending || verify2FAMutation.isPending}
+                onClick={() => resendMutation.mutate(byText ? "email" : "sms")} data-testid="button-switch-mfa-channel">
+                {byText ? "Email it instead" : "Text it instead"}
+              </button>
             )}
-          </CardContent>
-        </Card>
-      </main>
-    </div>
+            <button type="button" className="sal-auth-inline" onClick={() => setStep("credentials")} data-testid="button-back-login">Back to sign in</button>
+          </div>
+        </form>
+      )}
+    </AuthPage>
   );
 }

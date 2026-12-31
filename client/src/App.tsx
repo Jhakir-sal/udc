@@ -352,7 +352,7 @@ function AppContent() {
     }
     if (onboardingQuery.data.sharedMember && onboardingQuery.data.memberSafeguardsRequired) {
       if (path === "/" || path === "/onboarding") return <CanonicalRedirect to="/family-access" />;
-      if (path === "/complete-verification") return <CompleteVerification />;
+      if (path === "/complete-verification") return withPublicShell(<CompleteVerification />);
       if (path === "/family-access" || path === "/settings") {
         return <AuthenticatedApp isPlanner={false} showDemoSwitcher={demoSelectorEligible} registrationCaseId={onboardingQuery.data.certificateId} />;
       }
@@ -372,7 +372,7 @@ function AppContent() {
 
   // Allow access to complete-verification page if user wants to verify
   if (path === "/complete-verification") {
-    return <CompleteVerification />;
+    return withPublicShell(<CompleteVerification />);
   }
 
   return <AuthenticatedApp isPlanner={role === "planner"} showDemoSwitcher={demoSelectorEligible} registrationCaseId={isFamilyUser ? onboardingQuery.data?.certificateId : null} />;

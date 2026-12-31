@@ -191,9 +191,13 @@
   .no-default-active-elevate {}
 
   .family-shell {
-    background:
-      radial-gradient(circle at 12% 2%, hsl(var(--secondary) / .35), transparent 29rem),
-      linear-gradient(135deg, hsl(var(--background)), hsl(var(--muted) / .55));
+    background: hsl(var(--background));
+  }
+
+  /* Show the scrollbar on short pages too, so the public header does not shift
+     sideways between pages. */
+  html:has(.public-shell) {
+    overflow-y: scroll;
   }
 
   .family-card {

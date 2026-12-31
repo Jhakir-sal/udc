@@ -17,7 +17,7 @@ export default function OutreachUnsubscribe() {
     onSuccess: () => status.refetch(),
     onError: (error: Error) => toast({ title: "Could not unsubscribe", description: error.message, variant: "destructive" }),
   });
-  return <main className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+  return <main className="flex items-center justify-center p-4 py-8">
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>Partnership emails</CardTitle>
