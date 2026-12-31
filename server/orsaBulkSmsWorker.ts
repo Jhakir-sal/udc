@@ -144,7 +144,7 @@ export function startBulkSmsWorker() {
   if (started) return;
   if (!liveDelivery()) {
     if (process.env.NODE_ENV === "production") {
-      console.warn("[ORSA bulk SMS] Worker disabled: this is not an explicitly identified production slot.");
+      console.warn("[ORSA bulk SMS] Worker disabled: live delivery is not turned on for this deployment.");
     }
     return;
   }

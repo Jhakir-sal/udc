@@ -186,7 +186,8 @@ logs or chat for secrets. Use separate production and non-production values.
 |---|---|
 | `DATABASE_URL` | UDC database connection string, including appropriate verified TLS settings; secret. |
 | `SESSION_SECRET` | High-entropy secret shared consistently by the production instances. It also derives the key for encrypted next-of-kin identity data. Changing or losing it can make existing records unreadable. Securely back it up and rehearse a data-aware re-encryption/rotation and restore procedure before any rotation. |
-| `NODE_ENV`, `PORT`, `PUBLIC_APP_URL`, `WEBSITE_SLOT_NAME` | Production mode, listening port, public HTTPS origin, and Azure-provided slot identity. Do not blindly override `WEBSITE_SLOT_NAME`; test the actual values and swap behavior. |
+| `NODE_ENV`, `PORT`, `PUBLIC_APP_URL`, `WEBSITE_SLOT_NAME` | Production mode, listening port, public HTTPS origin, and Azure-provided slot identity. Azure reserves `WEBSITE_SLOT_NAME` and rejects attempts to set it. |
+| `UDC_LIVE_DELIVERY` | Set to exactly `true` to allow outreach, ORSA campaigns, invitations and bulk texts to reach real people. Unset or anything else blocks them. Mark it as a slot setting if slots are added, and never set it outside production. |
 | `PRODUCTION_SITE_URL` | Public HTTPS origin injected into client metadata **at image build time**, not a secret. Build separately when the public origin differs; `PUBLIC_APP_URL` is a runtime setting. |
 | `AZURE_STORAGE_ACCOUNT_URL`, `AZURE_STORAGE_*_CONTAINER`, `AZURE_STORAGE_PUBLIC_SEARCH_PATHS` | Blob account URL, container names and optional comma-separated lookup prefixes. Prefer managed identity. |
 | `AZURE_STORAGE_CONNECTION_STRING` | Optional secret alternative to managed identity. If set, it takes precedence over the account URL and identity. |
@@ -308,7 +309,8 @@ post-cutover reconciliation still need an Azure rehearsal.
 5. **Before any slot swap:** pause campaigns, review pending recipients and
    content, and test actual `NODE_ENV` and `WEBSITE_SLOT_NAME` values during
    warm-up and after swap. Campaigns require `NODE_ENV=production` and
-   `WEBSITE_SLOT_NAME=production`, but target slot settings may be applied to
+   `UDC_LIVE_DELIVERY=true`, and are blocked in any slot Azure names other than
+   `Production`, but target slot settings may be applied to
    the source during warm-up. Do not rely on the slot gate alone or automate
    swaps until safe behavior has been demonstrated. Keep staging data and
    provider credentials isolated and verify no live messages are sent.

@@ -6,7 +6,7 @@ import { getOutreachPublishedBaseUrl, registerOutreachRoutes } from "./outreachR
 import { isCurrentOrsaHeartPlanText, orsaHeartPlanText } from "./orsaSmsCampaign";
 import express from "express";
 
-const keys = ["NODE_ENV", "WEBSITE_SLOT_NAME", "PUBLIC_APP_URL", "PORT"] as const;
+const keys = ["NODE_ENV", "UDC_LIVE_DELIVERY", "WEBSITE_SLOT_NAME", "PUBLIC_APP_URL", "PORT"] as const;
 
 function withRestoredEnvironment(fn: () => void) {
   const previous = keys.map(key => process.env[key]);
@@ -21,12 +21,20 @@ function withRestoredEnvironment(fn: () => void) {
   }
 }
 
-test("campaign delivery requires production mode and an explicitly identified production slot", () => {
+test("campaign delivery requires production mode, the live switch, and no non-production slot", () => {
   withRestoredEnvironment(() => {
     process.env.NODE_ENV = "production";
-    for (const slot of [undefined, "", "staging", "production-staging", " production "]) {
-      if (slot === undefined) delete process.env.WEBSITE_SLOT_NAME;
-      else process.env.WEBSITE_SLOT_NAME = slot;
+    process.env.WEBSITE_SLOT_NAME = "Production";
+    for (const live of [undefined, "", "false", "1", "TRUE", " true "]) {
+      if (live === undefined) delete process.env.UDC_LIVE_DELIVERY;
+      else process.env.UDC_LIVE_DELIVERY = live;
+      assert.equal(isProductionDeployment(), false, `live switch ${live} must not send`);
+    }
+    process.env.UDC_LIVE_DELIVERY = "true";
+    delete process.env.WEBSITE_SLOT_NAME;
+    assert.equal(isProductionDeployment(), true);
+    for (const slot of ["staging", "production-staging", " production "]) {
+      process.env.WEBSITE_SLOT_NAME = slot;
       assert.equal(isProductionDeployment(), false, `slot ${slot} must not send`);
     }
     process.env.WEBSITE_SLOT_NAME = "Production";
@@ -67,7 +75,7 @@ test("saved SMS runs must match the current campaign message and landing URL", (
 
 test("outreach uses the actual deployment gate before checking opt-outs or contacting a provider", async () => {
   const previousNodeEnv = process.env.NODE_ENV;
-  const previousSlot = process.env.WEBSITE_SLOT_NAME;
+  const previousLive = process.env.UDC_LIVE_DELIVERY;
   let optOutChecks = 0;
   let sends = 0;
   const app = express();
@@ -86,14 +94,14 @@ test("outreach uses the actual deployment gate before checking opt-outs or conta
   };
   try {
     process.env.NODE_ENV = "production";
-    for (const slot of [undefined, "staging"]) {
-      if (slot === undefined) delete process.env.WEBSITE_SLOT_NAME;
-      else process.env.WEBSITE_SLOT_NAME = slot;
+    for (const live of [undefined, "false"]) {
+      if (live === undefined) delete process.env.UDC_LIVE_DELIVERY;
+      else process.env.UDC_LIVE_DELIVERY = live;
       await handler({ body: { contactIds: ["0c48b93c-60a7-45d0-bec5-39aaa386c0a3"], templateId: "credit_union_intro" } }, response);
       assert.equal(response.statusCode, 503);
       assert.equal(optOutChecks, 0);
     }
-    process.env.WEBSITE_SLOT_NAME = "production";
+    process.env.UDC_LIVE_DELIVERY = "true";
     await handler({ body: { contactIds: ["0c48b93c-60a7-45d0-bec5-39aaa386c0a3"], templateId: "credit_union_intro" } }, response);
     assert.equal(response.statusCode, 503);
     assert.equal(optOutChecks, 1);
@@ -101,7 +109,7 @@ test("outreach uses the actual deployment gate before checking opt-outs or conta
   } finally {
     if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previousNodeEnv;
-    if (previousSlot === undefined) delete process.env.WEBSITE_SLOT_NAME;
-    else process.env.WEBSITE_SLOT_NAME = previousSlot;
+    if (previousLive === undefined) delete process.env.UDC_LIVE_DELIVERY;
+    else process.env.UDC_LIVE_DELIVERY = previousLive;
   }
 });

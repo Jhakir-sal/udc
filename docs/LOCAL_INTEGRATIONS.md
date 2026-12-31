@@ -20,9 +20,8 @@ The local database container must be running. Use the `PORT` already set in
 `.env` (currently 5050). Email links fall back to that localhost port unless a
 `PUBLIC_APP_URL` is configured. Set it to an absolute HTTP(S) origin (for
 example, `http://localhost:5050`) when testing externally reachable links.
-Never set `WEBSITE_SLOT_NAME=production` locally. Campaign delivery requires
-both `NODE_ENV=production` and `WEBSITE_SLOT_NAME=production`; an unset or
-staging slot disables it. Other transactional provider calls can still send.
+Never set `UDC_LIVE_DELIVERY=true` locally. Campaign delivery requires both
+`NODE_ENV=production` and `UDC_LIVE_DELIVERY=true`; anything else disables it. Other transactional provider calls can still send.
 
 ## Microsoft Entra ID sign-in
 

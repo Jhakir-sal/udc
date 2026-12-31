@@ -367,7 +367,7 @@ export default function AdminOutreachPage({ embedded = false }: { embedded?: boo
             <span className="font-mono text-sm">{outreach.data.senderEmail || "Not configured"}</span>
             <Badge variant={outreach.data.configured ? "secondary" : "destructive"}>{outreach.data.configured ? "Sending available" : "Sending unavailable"}</Badge>
           </div>
-           {!outreach.data.configured && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertTitle>Live outreach is unavailable</AlertTitle><AlertDescription>Campaign sending requires the published app and its email provider. Test sends can run in development if the provider is configured. {outreach.data.senderEmail} must be verified with the provider.</AlertDescription></Alert>}
+           {!outreach.data.configured && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertTitle>Live outreach is unavailable</AlertTitle><AlertDescription>Campaigns can only be sent from the published app when live delivery is turned on and email is set up. You can still send a test below: preview it first, then send. {outreach.data.senderEmail} must be verified with the email provider.</AlertDescription></Alert>}
           <div className="grid gap-2">
             <p className="text-sm font-medium">Physical mailing address (fixed)</p>
             <p className="text-sm">{OUTREACH_MAILING_ADDRESS}</p>
