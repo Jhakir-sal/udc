@@ -1,29 +1,19 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SignaturePad } from "@/components/signature-pad";
-import {
-  Loader2,
-  ShieldCheck,
-  FileSignature,
-  HelpCircle,
-  CheckCircle2,
-  LogOut,
-  Search,
-  PenLine,
-  Type,
-  AlertTriangle,
-} from "lucide-react";
+import { ArrowRight, Loader2, PenLine, Type } from "lucide-react";
+import { AuthPage } from "@/components/auth-page";
+import { SubmitButton } from "@/components/signup-form";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { serverMessage } from "@/lib/auth-utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import logoHorizontalWhite from "@assets/logo-horizontal-white.png";
 import { CURRENT_LPOA_AGREEMENT } from "@shared/lpoaAgreement";
 import { legalNamesMatch } from "@shared/legalName";
 import { CaseRegistrationReference } from "@/components/case-registration-reference";
@@ -141,9 +131,8 @@ export default function Onboarding() {
       }
     },
     onError: (error: any) => {
-      toast({ title: "Could not start verification", description: error.message, variant: "destructive" });
+      toast({ title: "Could not start verification", description: serverMessage(error, "Please try again, or call us at 888-557-2083."), variant: "destructive" });
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] });
-      window.location.href = "/";
     },
   });
 
@@ -166,7 +155,7 @@ export default function Onboarding() {
       queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] });
     },
     onError: (error: any) => {
-      toast({ title: "Signing failed", description: error.message, variant: "destructive" });
+      toast({ title: "Signing failed", description: serverMessage(error, "Please try again, or call us at 888-557-2083."), variant: "destructive" });
     },
   });
 
@@ -184,7 +173,7 @@ export default function Onboarding() {
       }
     },
     onError: (error: any) => {
-      toast({ title: "Could not save answer", description: error.message, variant: "destructive" });
+      toast({ title: "Could not save answer", description: serverMessage(error, "Please try again, or call us at 888-557-2083."), variant: "destructive" });
     },
   });
 
@@ -201,7 +190,6 @@ export default function Onboarding() {
     !!status.idVerificationFallbackAvailable ||
     status.identitySource === "self_attested_provider_unavailable";
   const lpoaDone = !!status.lpoaSigned;
-  const estateDone = !status.estateQuestionNeeded && !estateAnswered;
 
   let currentStep: "id" | "lpoa" | "estate" | "review" | "done";
   if (!idDone) currentStep = "id";
@@ -209,13 +197,6 @@ export default function Onboarding() {
   else if (status.estateQuestionNeeded || estateAnswered) currentStep = "estate";
   else if (!status.complete) currentStep = "review";
   else currentStep = "done";
-
-  const steps = [
-    { key: "id", label: "Your ID", icon: ShieldCheck, done: idDone },
-    { key: "lpoa", label: "Your permission", icon: FileSignature, done: lpoaDone },
-    { key: "estate", label: "Estate plans", icon: HelpCircle, done: estateDone && idDone && lpoaDone },
-    { key: "review", label: "Final check", icon: ShieldCheck, done: status.complete },
-  ];
 
   const signatureReady =
     signatureTab === "drawn"
@@ -233,507 +214,253 @@ export default function Onboarding() {
     consent &&
     (!fallbackIdentity || identityFallbackAttested);
 
+  const missing = [
+    nameValue.trim().length < 2 && "your full legal name",
+    (streetValue.trim().length < 3 || cityValue.trim().length < 2 || stateValue.trim().length !== 2 || zipValue.trim().length < 5) && "your full address",
+    !signatureReady && "your signature",
+    fallbackIdentity && !identityFallbackAttested && "the name confirmation",
+    !consent && "your agreement",
+  ].filter(Boolean) as string[];
+
+  const lovedOne = status.deceasedName || "your loved one";
+  const choice = (label: string, onClick: () => void, testId: string) => (
+    <Button type="button" variant="outline" onClick={onClick} disabled={answerEstate.isPending} data-testid={testId}>
+      {label} <ArrowRight aria-hidden="true" />
+    </Button>
+  );
+
+  const heading = {
+    id: { title: <>Verify your <em>identity</em></>, lede: "We confirm who you are before we share private case information. You'll take a photo of your government ID and a quick selfie. It usually takes about two minutes." },
+    lpoa: { title: <>Limited Power of <em>Attorney</em></>, lede: status.lpoaReplacementRequired
+      ? "Your concierge asked for a corrected authorization. Your earlier signed document stays in your case history."
+      : "This lets Steps After Life act for you on end-of-life matters only. Check your details, read it through, then sign." },
+    estate: estateAnswered
+      ? { title: <>Let's check the <em>estate registry</em></>, lede: `${estateAnswered === "no"
+          ? "Sometimes an estate is registered without the family knowing."
+          : "Since you're not sure, a quick search is the best next step."} Searching takes less than a minute, and can turn up wills, trusts or registered estates for ${lovedOne}.` }
+      : askExecutor
+        ? { title: <>Are you the <em>executor</em>?</>, lede: `An executor is the person legally named to carry out a will. Were you named to handle ${status.deceasedName ? `${status.deceasedName}'s` : "this"} estate?` }
+        : { title: <>One quick <em>question</em></>, lede: `Did ${lovedOne} have a will, trust or estate plan?` },
+    review: { title: <>We're reviewing <em>your case</em></>, lede: "Your ID and authorization steps are done. A concierge is checking the name or relationship on file before work begins." },
+    done: { title: <>You're <em>all set</em></>, lede: "Your authorization is signed. Our team can now begin work for you." },
+  }[currentStep];
+
+  const help = <>Need a hand? Call <a href="tel:8885572083">888-557-2083</a></>;
+  const aside = {
+    id: { title: "Why we ask", items: ["It keeps private case information in the right hands", "Stripe Identity handles the check, and your information is encrypted", help] },
+    lpoa: { title: "In short", items: ["It lets us contact organizations, handle estate matters and get a credit report if needed", "It gives us no control over other legal or medical decisions", "It ends after one year", "The full document is what counts, so please read it", help] },
+    estate: { title: "Why this matters", items: ["A will or trust can decide who handles the estate", "Not sure is a perfectly good answer", help] },
+    review: { title: "What happens next", items: ["A concierge checks your case", "We update your account when the review is done", help] },
+    done: { title: "What happens next", items: ["Our care team begins work on your case", "Follow progress from your dashboard", help] },
+  }[currentStep];
+
   return (
-    <div className="min-h-screen flex flex-col bg-muted/30">
-      <header className="border-b bg-background">
-        <div className="container mx-auto flex items-center justify-between px-4 py-3">
-          <span className="inline-flex rounded-md bg-[#32453A] px-2 py-1 dark:bg-transparent">
-            <img src={logoHorizontalWhite} alt="Steps After Life" className="h-9 w-auto" />
-          </span>
-          <CaseRegistrationReference caseId={status.certificateId} />
-          <Button variant="ghost" size="sm" onClick={() => logout()} data-testid="button-logout">
-            <LogOut className="h-4 w-4 mr-2" />
-            Sign out
-          </Button>
+    <AuthPage
+      eyebrow="Setting up your case"
+      heading={heading.title}
+      lede={heading.lede}
+      steps={["Your ID", "Your permission", "Estate plans", "Final check"]}
+      stepTestIds={["step-indicator-id", "step-indicator-lpoa", "step-indicator-estate", "step-indicator-review"]}
+      currentStep={{ id: 0, lpoa: 1, estate: 2, review: 3, done: 4 }[currentStep]}
+      aside={aside}
+      links={<>
+        <p>Need to stop here? Your finished steps are saved. <button type="button" className="sal-auth-inline" onClick={() => logout()} data-testid="button-logout">Sign out</button></p>
+        {status.certificateId && <div className="mt-2 [&>div]:text-left"><CaseRegistrationReference caseId={status.certificateId} /></div>}
+      </>}
+    >
+      {currentStep === "id" && (
+        <div className="sal-auth-form">
+          {status.idVerificationStatus === "pending" && (
+            <p className="sal-auth-note flex items-center gap-2" role="status"><Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" /> We're checking your ID. This page updates by itself.</p>
+          )}
+          {status.idVerificationStatus === "failed" && (
+            <p className="sal-auth-note" role="alert"><strong>We couldn't verify your ID.</strong> Please try again.</p>
+          )}
+          {status.idVerificationStatus === "pending" ? (
+            <p className="sal-auth-hint">
+              Didn't finish? <button type="button" className="sal-auth-inline" disabled={startIdVerification.isPending} onClick={() => startIdVerification.mutate()} data-testid="button-start-id-verification">Start the ID check again</button>
+            </p>
+          ) : (
+            <SubmitButton type="button" onClick={() => startIdVerification.mutate()} pending={startIdVerification.isPending} pendingLabel="Starting…" data-testid="button-start-id-verification">
+              {status.idVerificationStatus === "failed" ? "Try the ID check again" : "Verify my identity"}
+            </SubmitButton>
+          )}
         </div>
-      </header>
+      )}
 
-      <main className="flex-1 flex justify-center p-4 sm:py-8">
-        <div className="w-full max-w-lg space-y-4">
-          <div className="flex items-center justify-center gap-1 sm:gap-2">
-            {steps.map((s, i) => (
-              <div key={s.key} className="flex items-center gap-1 sm:gap-2">
-                {i > 0 && <div className="w-6 sm:w-10 h-px bg-border" />}
-                <div
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium ${
-                    s.done
-                      ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
-                      : currentStep === s.key
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground"
-                  }`}
-                  data-testid={`step-indicator-${s.key}`}
-                >
-                  {s.done ? <CheckCircle2 className="h-3.5 w-3.5" /> : <s.icon className="h-3.5 w-3.5" />}
-                  <span className="hidden xs:inline sm:inline">{s.label}</span>
-                </div>
+      {currentStep === "lpoa" && (
+        <form className="sal-auth-form" onSubmit={(e) => { e.preventDefault(); if (canSign) signLpoa.mutate(); }}>
+          {fallbackIdentity && (
+            <p className="sal-auth-note" data-testid="identity-fallback-warning">
+              {status.idVerificationStatus === "failed"
+                ? "Your government ID was not verified. Type your full legal name exactly as it appears in your case records. This attestation is recorded for concierge review."
+                : status.idVerificationStatus === "verified"
+                  ? "Your ID check finished, but it did not provide a legal name. Enter your full legal name below and attest to it for concierge review. Your typed name is not an ID-verified name."
+                  : "Stripe ID verification is unavailable. Type your full legal name exactly as it appears in your case records. This attestation is recorded with your authorization."}
+            </p>
+          )}
+
+          <section className="sal-auth-group" aria-labelledby="lpoa-details">
+            <h2 id="lpoa-details">1. Check your details</h2>
+            <div className="sal-auth-field">
+              <Label htmlFor="principal-name">Your full legal name</Label>
+              <Input id="principal-name" autoComplete="name" value={nameValue} onChange={(e) => setPrincipalName(e.target.value)} aria-describedby="principal-name-hint" data-testid="input-principal-name" />
+              <p id="principal-name-hint" className="sal-auth-hint">
+                {verifiedIdName
+                  ? "Filled in from your verified ID. Check the spelling before signing."
+                  : "It must exactly match your account and case records."}
+              </p>
+              {nameDiffersFromId && (
+                <p className="text-sm text-destructive" role="alert" data-testid="text-lpoa-id-name-mismatch">
+                  This name differs from your verified ID, so we can't sign under it without a concierge review. Contact your concierge if the name on your ID needs correcting.
+                </p>
+              )}
+            </div>
+            <div className="sal-auth-field">
+              <Label htmlFor="principal-street">Street address</Label>
+              <Input id="principal-street" autoComplete="street-address" value={streetValue} onChange={(e) => setPrincipalStreet(e.target.value)} data-testid="input-principal-street" />
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="sal-auth-field col-span-2">
+                <Label htmlFor="principal-city">City</Label>
+                <Input id="principal-city" autoComplete="address-level2" value={cityValue} onChange={(e) => setPrincipalCity(e.target.value)} data-testid="input-principal-city" />
               </div>
-            ))}
+              <div className="sal-auth-field">
+                <Label htmlFor="principal-state">State</Label>
+                <Select value={stateValue} onValueChange={(v) => setPrincipalState(v)}>
+                  <SelectTrigger id="principal-state" data-testid="select-principal-state"><SelectValue placeholder="State" /></SelectTrigger>
+                  <SelectContent>{US_STATES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="sal-auth-field">
+                <Label htmlFor="principal-zip">ZIP</Label>
+                <Input id="principal-zip" autoComplete="postal-code" inputMode="numeric" value={zipValue} onChange={(e) => setPrincipalZip(e.target.value.replace(/[^0-9-]/g, "").slice(0, 10))} data-testid="input-principal-zip" />
+              </div>
+            </div>
+          </section>
+
+          <section className="sal-auth-group" aria-labelledby="lpoa-read">
+            <h2 id="lpoa-read">2. Read the document</h2>
+            <div className="sal-auth-document" tabIndex={0} role="region" aria-label="Limited Power of Attorney document" data-testid="text-lpoa-document">
+              <p className="text-center font-semibold">{CURRENT_LPOA_AGREEMENT.title} (Standard)</p>
+              <p>
+                I, <span className="font-semibold underline decoration-dotted">{nameValue.trim() || "________________"}</span>,
+                whose address is <span className="font-semibold underline decoration-dotted">{addressValue.trim() || "________________"}</span> ("Principal").
+              </p>
+              <p>{CURRENT_LPOA_AGREEMENT.grantParagraph}</p>
+              <ol>{CURRENT_LPOA_AGREEMENT.authorizedActions.map((action) => <li key={action}>{action}</li>)}</ol>
+              <p>
+                This limited power of attorney is valid from the date of its execution until{" "}
+                <span className="font-semibold underline decoration-dotted">{oneYearFromToday()}</span>.
+              </p>
+              <p>{CURRENT_LPOA_AGREEMENT.diligenceParagraph}</p>
+              <p>{CURRENT_LPOA_AGREEMENT.limitationParagraph}</p>
+              <p>{CURRENT_LPOA_AGREEMENT.acknowledgementParagraph}</p>
+            </div>
+          </section>
+
+          <section className="sal-auth-group" aria-labelledby="lpoa-sign">
+            <h2 id="lpoa-sign">3. Sign</h2>
+            {/* The drawing pad starts blank each time it opens, so forget the old drawing too. */}
+            <Tabs value={signatureTab} onValueChange={(v) => { setSignatureTab(v as "drawn" | "typed"); setDrawnSignature(null); }}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="drawn" data-testid="tab-signature-draw"><PenLine className="mr-1.5 h-4 w-4" aria-hidden="true" /> Draw</TabsTrigger>
+                <TabsTrigger value="typed" data-testid="tab-signature-type"><Type className="mr-1.5 h-4 w-4" aria-hidden="true" /> Type</TabsTrigger>
+              </TabsList>
+              <TabsContent value="drawn" className="mt-3"><SignaturePad onChange={setDrawnSignature} /></TabsContent>
+              <TabsContent value="typed" className="mt-3 space-y-2">
+                <Input value={typedSignature} onChange={(e) => setTypedSignature(e.target.value)} placeholder="Type your full name" aria-label="Type your full name to sign" data-testid="input-typed-signature" />
+                {typedSignature.trim() && (
+                  <div className="rounded-[3px] border bg-white p-4 text-center dark:bg-slate-100">
+                    <span className="font-serif text-2xl italic text-slate-800" data-testid="text-typed-signature-preview">{typedSignature.trim()}</span>
+                  </div>
+                )}
+                {typedSignature.trim() && !legalNamesMatch(typedSignature, nameValue) && (
+                  <p className="text-sm text-destructive">Your typed signature must exactly match your full legal name.</p>
+                )}
+              </TabsContent>
+            </Tabs>
+
+            {fallbackIdentity && (
+              <label className="sal-auth-check" data-testid="checkbox-identity-fallback-attestation">
+                <Checkbox checked={identityFallbackAttested} onCheckedChange={(v) => setIdentityFallbackAttested(v === true)} className="mt-0.5" />
+                <span>I attest that the name entered above is my full legal name and exactly matches my case records.</span>
+              </label>
+            )}
+            <label className="sal-auth-check" data-testid="checkbox-lpoa-consent">
+              <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />
+              <span>I have read and understand this Limited Power of Attorney. I intend this electronic signature to be legally binding, like a handwritten signature.</span>
+            </label>
+
+            {!status.certificateId && (
+              <p className="sal-auth-note" data-testid="text-lpoa-case-required">
+                A case must be linked to your account before you can sign this authorization. Please contact your concierge to link your case.
+              </p>
+            )}
+            <SubmitButton pending={signLpoa.isPending} pendingLabel="Saving your signature…" disabled={!canSign} data-testid="button-sign-lpoa">Sign and continue</SubmitButton>
+            {missing.length > 0 && <p className="sal-auth-hint" data-testid="text-lpoa-missing">Still needed: {missing.join(", ")}.</p>}
+          </section>
+        </form>
+      )}
+
+      {currentStep === "estate" && !estateAnswered && !askExecutor && (
+        <div className="sal-auth-form">
+          <div className="sal-auth-choices">
+            {choice("Yes, there is one", () => setAskExecutor(true), "button-estate-yes")}
+            {choice("No, not that I know of", () => answerEstate.mutate({ answer: "no" }), "button-estate-no")}
+            {choice("I'm not sure", () => answerEstate.mutate({ answer: "unsure" }), "button-estate-unsure")}
           </div>
-
-          {currentStep === "id" && (
-            <Card>
-              <CardHeader className="text-center">
-                <div className="flex justify-center mb-2">
-                  <div className="p-4 bg-primary/10 rounded-full">
-                    <ShieldCheck className="h-8 w-8 text-primary" />
-                  </div>
-                </div>
-                <CardTitle>Verify your identity</CardTitle>
-                <CardDescription>
-                  We need to confirm who you are before we share private case information. Take a photo of your government ID and a quick selfie. This usually takes about two minutes.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {fallbackIdentity && (
-                  <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                    <AlertTriangle className="h-5 w-5 shrink-0" />
-                    <span>
-                      {status.idVerificationStatus === "failed"
-                        ? "We could not verify your government ID. You may continue by securely attesting your full legal name for concierge review."
-                        : "ID verification is currently unavailable. You may continue by securely attesting your full legal name."}
-                    </span>
-                  </div>
-                )}
-                {status.idVerificationStatus === "pending" && (
-                  <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground bg-muted p-3 rounded-md">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                     We are checking your ID. This page will update on its own.
-                  </div>
-                )}
-                {status.idVerificationStatus === "failed" && (
-                  <div className="text-sm text-destructive bg-destructive/10 p-3 rounded-md text-center">
-                     We could not verify your ID. Please try again.
-                  </div>
-                )}
-                <Button
-                  className="w-full h-12 text-base"
-                  onClick={() => startIdVerification.mutate()}
-                  disabled={startIdVerification.isPending || status.idVerificationStatus === "pending"}
-                  data-testid="button-start-id-verification"
-                >
-                  {startIdVerification.isPending ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : null}
-                  {status.idVerificationStatus === "failed" ? "Retry ID verification" : "Start ID verification"}
-                </Button>
-                <p className="text-xs text-muted-foreground text-center">
-                   Stripe Identity handles this check. Your information is encrypted.
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          {currentStep === "lpoa" && (
-            <Card>
-              <CardHeader>
-                <CardTitle role="heading" aria-level={1} className="flex items-center gap-2">
-                  <FileSignature className="h-5 w-5 text-primary" />
-                  Limited Power of Attorney
-                </CardTitle>
-                <CardDescription>
-                   {status.lpoaReplacementRequired
-                     ? "Your concierge asked for a corrected authorization. Your earlier signed document stays in your case history."
-                     : "A Limited Power of Attorney lets Steps After Life act for you on end-of-life matters only."}
-                   {" "}Check your details, then sign below.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {fallbackIdentity && (
-                  <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="identity-fallback-warning">
-                    <AlertTriangle className="h-5 w-5 shrink-0" />
-                    <span>
-                      {status.idVerificationStatus === "failed"
-                        ? "Your government ID was not verified. Type your full legal name exactly as it appears in your case records. This attestation is recorded for concierge review."
-                        : status.idVerificationStatus === "verified"
-                          ? "Your ID check finished, but it did not provide a legal name. Enter your full legal name below and attest to it for concierge review. Your typed name is not an ID-verified name."
-                        : "Stripe ID verification is unavailable. Type your full legal name exactly as it appears in your case records. This attestation is recorded with your authorization."}
-                    </span>
-                  </div>
-                )}
-                <div className="grid grid-cols-1 gap-3">
-                  <div>
-                    <Label htmlFor="principal-name">Your full legal name</Label>
-                    <Input
-                      id="principal-name"
-                      value={nameValue}
-                      onChange={(e) => setPrincipalName(e.target.value)}
-                      placeholder="Full legal name"
-                      data-testid="input-principal-name"
-                    />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {verifiedIdName
-                        ? "Filled from your verified ID. Check the spelling before signing."
-                        : "Enter your complete legal name. It must exactly match your account and case records."}
-                    </p>
-                    {nameDiffersFromId && (
-                      <p className="mt-1 text-xs text-destructive" data-testid="text-lpoa-id-name-mismatch">
-                        This name differs from the verified ID. We cannot sign the authorization under a different name without concierge review. Contact your concierge if the ID name needs correction.
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <Label htmlFor="principal-street">Street address</Label>
-                    <Input
-                      id="principal-street"
-                      value={streetValue}
-                      onChange={(e) => setPrincipalStreet(e.target.value)}
-                      placeholder="123 Main St"
-                      data-testid="input-principal-street"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="col-span-2">
-                      <Label htmlFor="principal-city">City</Label>
-                      <Input
-                        id="principal-city"
-                        value={cityValue}
-                        onChange={(e) => setPrincipalCity(e.target.value)}
-                        placeholder="City"
-                        data-testid="input-principal-city"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="principal-state">State</Label>
-                      <Select value={stateValue} onValueChange={(v) => setPrincipalState(v)}>
-                        <SelectTrigger id="principal-state" data-testid="select-principal-state">
-                          <SelectValue placeholder="State" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {US_STATES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label htmlFor="principal-zip">ZIP</Label>
-                      <Input
-                        id="principal-zip"
-                        value={zipValue}
-                        onChange={(e) => setPrincipalZip(e.target.value.replace(/[^0-9-]/g, "").slice(0, 10))}
-                        placeholder="ZIP"
-                        inputMode="numeric"
-                        data-testid="input-principal-zip"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-lg border bg-background p-4 max-h-72 overflow-y-auto text-sm space-y-3" data-testid="text-lpoa-document">
-                  <p className="font-semibold text-center">{CURRENT_LPOA_AGREEMENT.title} (Standard)</p>
-                  <p>
-                    I, <span className="font-semibold underline decoration-dotted">{nameValue.trim() || "________________"}</span>,
-                    whose address is <span className="font-semibold underline decoration-dotted">{addressValue.trim() || "________________"}</span> ("Principal").
-                  </p>
-                  <p>
-                    {CURRENT_LPOA_AGREEMENT.grantParagraph}
-                  </p>
-                  <ol className="list-decimal pl-5 space-y-1">
-                    {CURRENT_LPOA_AGREEMENT.authorizedActions.map((action) => <li key={action}>{action}</li>)}
-                  </ol>
-                  <p>
-                    This limited power of attorney is valid from the date of its execution until{" "}
-                    <span className="font-semibold underline decoration-dotted">{oneYearFromToday()}</span>.
-                  </p>
-                  <p>
-                    {CURRENT_LPOA_AGREEMENT.diligenceParagraph}
-                  </p>
-                  <p>
-                    {CURRENT_LPOA_AGREEMENT.limitationParagraph}
-                  </p>
-                  <p>
-                    {CURRENT_LPOA_AGREEMENT.acknowledgementParagraph}
-                  </p>
-                </div>
-
-                <div>
-                  <Label className="mb-2 block">Your signature</Label>
-                  <Tabs value={signatureTab} onValueChange={(v) => setSignatureTab(v as "drawn" | "typed")}>
-                    <TabsList className="grid w-full grid-cols-2">
-                      <TabsTrigger value="drawn" data-testid="tab-signature-draw">
-                        <PenLine className="h-4 w-4 mr-1" />
-                        Draw
-                      </TabsTrigger>
-                      <TabsTrigger value="typed" data-testid="tab-signature-type">
-                        <Type className="h-4 w-4 mr-1" />
-                        Type
-                      </TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="drawn" className="mt-3">
-                      <SignaturePad onChange={setDrawnSignature} />
-                    </TabsContent>
-                    <TabsContent value="typed" className="mt-3 space-y-2">
-                      <Input
-                        value={typedSignature}
-                        onChange={(e) => setTypedSignature(e.target.value)}
-                        placeholder="Type your full name"
-                        data-testid="input-typed-signature"
-                      />
-                      {typedSignature.trim() && (
-                        <div className="rounded-lg border bg-white dark:bg-slate-100 p-4 text-center">
-                          <span className="font-serif italic text-2xl text-slate-800" data-testid="text-typed-signature-preview">
-                            {typedSignature.trim()}
-                          </span>
-                        </div>
-                      )}
-                      {typedSignature.trim() && !legalNamesMatch(typedSignature, nameValue) && (
-                        <p className="text-xs text-destructive">
-                          Your typed signature must exactly match your full legal name.
-                        </p>
-                      )}
-                    </TabsContent>
-                  </Tabs>
-                </div>
-
-                {fallbackIdentity && (
-                  <label className="flex items-start gap-3 text-sm cursor-pointer" data-testid="checkbox-identity-fallback-attestation">
-                    <Checkbox
-                      checked={identityFallbackAttested}
-                      onCheckedChange={(v) => setIdentityFallbackAttested(v === true)}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      I attest that the name entered above is my full legal name and exactly matches my case records.
-                    </span>
-                  </label>
-                )}
-
-                <label className="flex items-start gap-3 text-sm cursor-pointer" data-testid="checkbox-lpoa-consent">
-                  <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />
-                  <span>
-                     I have read and understand this Limited Power of Attorney. I intend this electronic signature to be legally binding, like a handwritten signature.
-                  </span>
-                </label>
-
-                {!status.certificateId && (
-                  <p className="text-sm text-amber-900 rounded-md border border-amber-300 bg-amber-50 p-3" data-testid="text-lpoa-case-required">
-                    A case must be linked to your account before you can sign this authorization. Please contact your concierge to link your case.
-                  </p>
-                )}
-                <Button
-                  className="w-full h-12 text-base"
-                  onClick={() => signLpoa.mutate()}
-                  disabled={!canSign || signLpoa.isPending}
-                  data-testid="button-sign-lpoa"
-                >
-                  {signLpoa.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileSignature className="h-4 w-4 mr-2" />}
-                  Sign &amp; continue
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {currentStep === "estate" && !estateAnswered && !askExecutor && (
-            <Card>
-              <CardHeader className="text-center">
-                <div className="flex justify-center mb-2">
-                  <div className="p-4 bg-primary/10 rounded-full">
-                    <HelpCircle className="h-8 w-8 text-primary" />
-                  </div>
-                </div>
-                <CardTitle>One quick question</CardTitle>
-                <CardDescription>
-                   Did {status.deceasedName || "your loved one"} have a will, trust, or estate plan?
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button
-                  className="w-full h-12 text-base"
-                  variant="outline"
-                  onClick={() => setAskExecutor(true)}
-                  disabled={answerEstate.isPending}
-                  data-testid="button-estate-yes"
-                >
-                   Yes, there is a will, trust, or estate plan
-                </Button>
-                <Button
-                  className="w-full h-12 text-base"
-                  variant="outline"
-                  onClick={() => answerEstate.mutate({ answer: "no" })}
-                  disabled={answerEstate.isPending}
-                  data-testid="button-estate-no"
-                >
-                   No, not that I know of
-                </Button>
-                <Button
-                  className="w-full h-12 text-base"
-                  variant="outline"
-                  onClick={() => answerEstate.mutate({ answer: "unsure" })}
-                  disabled={answerEstate.isPending}
-                  data-testid="button-estate-unsure"
-                >
-                  I'm not sure
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full text-muted-foreground"
-                  disabled={answerEstate.isPending}
-                  onClick={async () => {
-                    try {
-                      await apiRequest("POST", "/api/onboarding/estate-answer", { answer: "unsure", certificateId: status?.certificateId });
-                    } catch { /* proceed regardless */ }
-                    queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] });
-                    window.location.href = "/";
-                  }}
-                  data-testid="button-estate-skip"
-                >
-                   Do this later
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {currentStep === "estate" && !estateAnswered && askExecutor && (
-            <Card>
-              <CardHeader className="text-center">
-                <div className="flex justify-center mb-2">
-                  <div className="p-4 bg-primary/10 rounded-full">
-                    <HelpCircle className="h-8 w-8 text-primary" />
-                  </div>
-                </div>
-                <CardTitle>Are you the authorized executor?</CardTitle>
-                <CardDescription>
-                  Are you the executor named to handle {status.deceasedName ? `${status.deceasedName}'s` : "this"} estate? An executor is the person legally named to carry out a will.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button
-                  className="w-full h-12 text-base"
-                  variant="outline"
-                  onClick={() => answerEstate.mutate({ answer: "yes", isExecutor: "yes" })}
-                  disabled={answerEstate.isPending}
-                  data-testid="button-executor-yes"
-                >
-                  Yes, I am the authorized executor
-                </Button>
-                <Button
-                  className="w-full h-12 text-base"
-                  variant="outline"
-                  onClick={() => answerEstate.mutate({ answer: "yes", isExecutor: "no" })}
-                  disabled={answerEstate.isPending}
-                  data-testid="button-executor-no"
-                >
-                  No, someone else is
-                </Button>
-                <Button
-                  className="w-full h-12 text-base"
-                  variant="outline"
-                  onClick={() => answerEstate.mutate({ answer: "yes", isExecutor: "unsure" })}
-                  disabled={answerEstate.isPending}
-                  data-testid="button-executor-unsure"
-                >
-                  I'm not sure
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => setAskExecutor(false)}
-                  data-testid="button-executor-back"
-                >
-                  Back
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {currentStep === "estate" && estateAnswered && (
-            <Card>
-              <CardHeader className="text-center">
-                <div className="flex justify-center mb-2">
-                  <div className="p-4 bg-primary/10 rounded-full">
-                    <Search className="h-8 w-8 text-primary" />
-                  </div>
-                </div>
-                <CardTitle>Let's check the National Estate Registry</CardTitle>
-                <CardDescription>
-                  {estateAnswered === "no"
-                    ? "Even when families believe there's no estate, one is sometimes registered without their knowledge."
-                    : "Since you're not sure, the best next step is a quick search of the National Estate Registry."}{" "}
-                  Searching takes less than a minute and can uncover wills, trusts, or registered estates for{" "}
-                  {status.deceasedName || "your loved one"}.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button
-                  className="w-full h-12 text-base"
-                  onClick={() => {
-                    queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] });
-                    window.location.href = `/estate-registry?tab=ner&name=${encodeURIComponent(status.deceasedName || "")}`;
-                  }}
-                  data-testid="button-search-ner"
-                >
-                  <Search className="h-4 w-4 mr-2" />
-                  Search the Estate Registry
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => {
-                    queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] });
-                    window.location.href = "/";
-                  }}
-                  data-testid="button-skip-ner"
-                >
-                  I'll do this later
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {currentStep === "done" && (
-            <Card>
-              <CardHeader className="text-center">
-                <div className="flex justify-center mb-2">
-                  <div className="p-4 bg-green-100 dark:bg-green-900/30 rounded-full">
-                    <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
-                  </div>
-                </div>
-                <CardTitle>You're all set</CardTitle>
-                <CardDescription>
-                   Your identity is verified and your authorization is signed. Our team can now begin work for you.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  className="w-full h-12 text-base"
-                  onClick={() => (window.location.href = "/")}
-                  data-testid="button-go-dashboard"
-                >
-                  Go to my dashboard
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {currentStep === "review" && (
-            <Card data-testid="card-identity-review-pending">
-              <CardHeader className="text-center">
-                <div className="flex justify-center mb-2">
-                  <div className="p-4 bg-amber-100 dark:bg-amber-900/30 rounded-full">
-                    <ShieldCheck className="h-8 w-8 text-amber-700 dark:text-amber-400" />
-                  </div>
-                </div>
-                 <CardTitle>We are reviewing your case</CardTitle>
-                <CardDescription>
-                   Your ID and authorization are complete. A concierge is checking the documented name or relationship before work begins.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-                   You do not need to do anything now. We will update your account when the review is complete.
-                </p>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] })}
-                  data-testid="button-refresh-identity-review"
-                >
-                  Refresh status
-                </Button>
-              </CardContent>
-            </Card>
-          )}
+          <p className="sal-auth-hint">
+            <button type="button" className="sal-auth-inline" disabled={answerEstate.isPending} data-testid="button-estate-skip"
+              onClick={async () => {
+                try {
+                  await apiRequest("POST", "/api/onboarding/estate-answer", { answer: "unsure", certificateId: status?.certificateId });
+                } catch { /* proceed regardless */ }
+                queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] });
+                window.location.href = "/";
+              }}>Do this later</button>
+          </p>
         </div>
-      </main>
-    </div>
+      )}
+
+      {currentStep === "estate" && !estateAnswered && askExecutor && (
+        <div className="sal-auth-form">
+          <div className="sal-auth-choices">
+            {choice("Yes, I am the executor", () => answerEstate.mutate({ answer: "yes", isExecutor: "yes" }), "button-executor-yes")}
+            {choice("No, someone else is", () => answerEstate.mutate({ answer: "yes", isExecutor: "no" }), "button-executor-no")}
+            {choice("I'm not sure", () => answerEstate.mutate({ answer: "yes", isExecutor: "unsure" }), "button-executor-unsure")}
+          </div>
+          <p className="sal-auth-hint"><button type="button" className="sal-auth-inline" onClick={() => setAskExecutor(false)} data-testid="button-executor-back">Back to the last question</button></p>
+        </div>
+      )}
+
+      {currentStep === "estate" && estateAnswered && (
+        <div className="sal-auth-form">
+          <Button size="lg" className="sal-button" data-testid="button-search-ner"
+            onClick={() => {
+              queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] });
+              window.location.href = `/estate-registry?tab=ner&name=${encodeURIComponent(status.deceasedName || "")}`;
+            }}>Search the estate registry <ArrowRight aria-hidden="true" /></Button>
+          <p className="sal-auth-hint">
+            <button type="button" className="sal-auth-inline" data-testid="button-skip-ner"
+              onClick={() => {
+                queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] });
+                window.location.href = "/";
+              }}>I'll do this later</button>
+          </p>
+        </div>
+      )}
+
+      {currentStep === "done" && (
+        <Button size="lg" className="sal-button" onClick={() => (window.location.href = "/")} data-testid="button-go-dashboard">Go to my dashboard <ArrowRight aria-hidden="true" /></Button>
+      )}
+
+      {currentStep === "review" && (
+        <div className="sal-auth-form" data-testid="card-identity-review-pending">
+          <p className="sal-auth-note"><strong>You don't need to do anything now.</strong> We'll update your account when the review is complete.</p>
+          <Button variant="outline" size="lg" className="w-full" onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/onboarding/status"] })} data-testid="button-refresh-identity-review">Check for an update</Button>
+        </div>
+      )}
+    </AuthPage>
   );
 }

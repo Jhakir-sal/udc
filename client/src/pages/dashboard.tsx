@@ -845,6 +845,17 @@ export default function Dashboard() {
       )
     : [];
 
+  // Once there is a case, the authorization steps ask for the ID check instead.
+  const idStatus = familyOnboardingStatus?.idVerificationStatus;
+  const showIdReminder =
+    isFamilyUser &&
+    !!familyOnboardingStatus &&
+    !familyOnboardingStatus.sharedMember &&
+    !familyOnboardingStatus.certificateId &&
+    !familyOnboardingStatus.identitySource &&
+    !user?.idOverrideAt &&
+    idStatus !== "verified";
+
   const selectedFamilyData = families?.find(f => f.userId === selectedFamily);
   const familyLookup = families?.reduce((acc, f) => {
     f.certificates.forEach(c => { acc[c.id] = f.familyName; });
@@ -978,6 +989,38 @@ export default function Dashboard() {
         </Card>
       )}
 
+      {showIdReminder && (
+        <Card className="mb-6 border-primary/30 bg-primary/5" data-testid="card-verify-identity-reminder">
+          <CardContent className="p-5 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                  <ShieldCheck className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">
+                    {idStatus === "pending" ? "Your ID check isn't finished" : idStatus === "failed" ? "Your ID check didn't go through" : "Verify your identity"}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {idStatus === "pending"
+                      ? "If you've sent your ID, we're waiting for the result. If you stopped partway, you can start again."
+                      : idStatus === "failed"
+                        ? "You can try again whenever you're ready."
+                        : "We need to confirm who you are before our care team can act for you. Have your government ID ready."}
+                  </p>
+                </div>
+              </div>
+              <Button asChild variant="outline" className="w-full shrink-0 sm:w-auto" data-testid="button-verify-identity">
+                <Link href="/complete-verification">
+                  {idStatus === "pending" ? "Check my status" : idStatus === "failed" ? "Try again" : "Verify my identity"}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {isFamilyUser &&
         !loadingFamilyOnboardingStatus &&
         !familyOnboardingStatus?.sharedMember &&
@@ -1061,7 +1104,9 @@ export default function Dashboard() {
                         : familyOnboardingStatus?.identitySource === "self_attested_provider_unavailable"
                           ? "Your identity was recorded through the approved fallback process."
                           : familyOnboardingStatus?.idVerificationStatus === "failed"
-                            ? "Your government ID was not verified. Continue with legal-name attestation for concierge review."
+                            ? familyOnboardingStatus.certificateId
+                              ? "Your government ID was not verified. Continue with legal-name attestation for concierge review."
+                              : "Your government ID was not verified. You can try again."
                             : familyOnboardingStatus?.idVerificationFallbackAvailable
                               ? "The ID check is unavailable. Continue with legal-name attestation."
                           : "Your government ID check is not complete."}

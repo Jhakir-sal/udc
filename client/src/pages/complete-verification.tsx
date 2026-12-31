@@ -32,14 +32,32 @@ export default function CompleteVerification() {
     }
   }, [user]);
 
-  // Stripe confirms the ID check in the background, so keep looking for the
-  // result after the visitor returns instead of asking them to start again.
+  // Each role has its own dashboard, chosen by the server.
+  const dashboard = user?.destination || "/";
+  useEffect(() => {
+    if (step !== "complete") return;
+    const timer = window.setTimeout(() => window.location.assign(dashboard), 2000);
+    return () => window.clearTimeout(timer);
+  }, [step, dashboard]);
+
+  // The server only learns the result by asking Stripe, so keep asking after the
+  // visitor returns instead of making them start again.
   const idCheckPending = step === "id-verification" && user?.idVerificationStatus === "pending";
   useEffect(() => {
-    if (!idCheckPending) return;
-    const timer = window.setInterval(() => queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] }), 5000);
+    if (!idCheckPending || !user?.id) return;
+    const check = async () => {
+      try {
+        const response = await apiRequest("GET", `/api/auth/id-verification-status/${user.id}`);
+        const { status } = await response.json();
+        if (status !== "pending") queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      } catch {
+        // Try again on the next round.
+      }
+    };
+    check();
+    const timer = window.setInterval(check, 5000);
     return () => window.clearInterval(timer);
-  }, [idCheckPending]);
+  }, [idCheckPending, user?.id]);
 
   const sendPhoneVerificationMutation = useMutation({
     mutationFn: async (data: { phoneNumber: string }) => {
@@ -97,7 +115,7 @@ export default function CompleteVerification() {
           description: "Your identity is already verified — no need to do it again.",
         });
         queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-        window.location.href = "/";
+        window.location.assign(dashboard);
       } else if (data.url) {
         window.location.href = data.url;
       } else if (data.devMode) {
@@ -107,7 +125,7 @@ export default function CompleteVerification() {
         });
         setTimeout(() => {
           queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-          window.location.href = "/";
+          window.location.assign(dashboard);
         }, 5000);
       }
     },
@@ -147,7 +165,7 @@ export default function CompleteVerification() {
       : { title: <>Confirm it's <em>you</em></>, lede: user?.idVerificationStatus === "failed"
           ? "Your last ID check didn't go through. You can try again, or call us for help."
           : "Stripe Identity checks your ID, which helps protect your loved one's information." },
-    "complete": { title: <>You're <em>all set</em></>, lede: "Your phone and identity are confirmed." },
+    "complete": { title: <>You're <em>all set</em></>, lede: "Your phone and identity are confirmed. Taking you to your dashboard…" },
   }[step];
 
   return (
@@ -199,7 +217,7 @@ export default function CompleteVerification() {
       )}
 
       {step === "complete" && (
-        <Button size="lg" className="sal-button" onClick={() => { window.location.href = "/"; }}>Go to my dashboard <ArrowRight aria-hidden="true" /></Button>
+        <Button size="lg" className="sal-button" onClick={() => { window.location.assign(dashboard); }}>Go to my dashboard <ArrowRight aria-hidden="true" /></Button>
       )}
     </AuthPage>
   );

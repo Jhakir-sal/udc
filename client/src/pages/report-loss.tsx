@@ -1,13 +1,14 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useMutation } from "@tanstack/react-query";
+import { AuthPage } from "@/components/auth-page";
+import { SubmitButton } from "@/components/signup-form";
+import { serverMessage } from "@/lib/auth-utils";
 import { apiRequest } from "@/lib/queryClient";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Heart, Loader2, MailCheck } from "lucide-react";
 
 export default function ReportLossPage() {
   const { toast } = useToast();
@@ -35,7 +36,7 @@ export default function ReportLossPage() {
     onError: (error: any) => {
       toast({
         title: "Could not submit report",
-        description: error.message,
+        description: serverMessage(error, "Please try again, or call us at 888-557-2083."),
         variant: "destructive",
       });
     },
@@ -50,99 +51,83 @@ export default function ReportLossPage() {
     submitMutation.mutate();
   };
 
-  return (
-    <div className="family-shell flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6 py-8">
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex items-center gap-2 text-primary">
-            <Heart className="h-5 w-5" />
-            <span className="font-serif text-xl font-semibold">HeartPlan</span>
-          </div>
-        </div>
+  const aside = {
+    title: "What happens next",
+    items: [
+      "We email you a link to confirm the report",
+      "Our care team reviews it",
+      "Nothing in their plan changes until that review is done",
+      <>Rather talk to someone? Call <a href="tel:8885572083">888-557-2083</a></>,
+    ],
+  };
 
-        {submitted ? (
-          <Card className="family-card">
-            <CardContent className="p-6 sm:p-8 flex flex-col items-center gap-4 text-center">
-              <MailCheck className="h-10 w-10 text-primary" />
-              <p className="font-medium" data-testid="text-report-submitted">Please check your email</p>
-              <p className="text-sm text-muted-foreground">
-                If the details match a HeartPlan, we sent a confirmation email to the address on file. Open that email and select the link to confirm your report.
-              </p>
-              <p className="text-xs text-muted-foreground">
-                If you do not see it soon, check your spam folder. Make sure you used the email address listed in their plan.
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card className="family-card">
-            <CardHeader>
-              <CardTitle className="font-serif text-2xl">Tell us about a loss</CardTitle>
-              <CardDescription>
-                We are sorry for your loss. Use this form if they made a HeartPlan and named you as a trusted contact. We will email you a link to confirm the report before our care team reviews it.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="plannerName">Their full name *</Label>
-                  <Input id="plannerName" value={plannerName} maxLength={200}
-                    onChange={(e) => setPlannerName(e.target.value)}
-                    placeholder="Name of the person who passed away"
-                    data-testid="input-planner-name" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="plannerEmail">Their email address *</Label>
-                  <Input id="plannerEmail" type="email" value={plannerEmail} maxLength={255}
-                    onChange={(e) => setPlannerEmail(e.target.value)}
-                    placeholder="The email they used for their HeartPlan"
-                    data-testid="input-planner-email" />
-                </div>
-                <div className="border-t pt-5 space-y-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="requesterName">Your full name *</Label>
-                    <Input id="requesterName" value={requesterName} maxLength={200}
-                      onChange={(e) => setRequesterName(e.target.value)}
-                      data-testid="input-requester-name" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="requesterEmail">Your email address *</Label>
-                    <Input id="requesterEmail" type="email" value={requesterEmail} maxLength={255}
-                      onChange={(e) => setRequesterEmail(e.target.value)}
-                      placeholder="The email the planner has on file for you"
-                      data-testid="input-requester-email" />
-                    <p className="text-xs text-muted-foreground">
-                      This must match the email address on their trusted contact list.
-                    </p>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="requesterPhone">Your phone number</Label>
-                    <Input id="requesterPhone" type="tel" value={requesterPhone} maxLength={50}
-                      onChange={(e) => setRequesterPhone(e.target.value)}
-                      placeholder="Optional"
-                      data-testid="input-requester-phone" />
-                  </div>
-                  <div className="space-y-1.5">
-                  <Label htmlFor="message">What else should we know?</Label>
-                    <Textarea id="message" value={message} maxLength={2000} rows={3}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Optional — e.g. date of passing, how to reach you"
-                      data-testid="input-report-message" />
-                  </div>
-                </div>
-                <Button type="submit" className="w-full min-h-12" disabled={submitMutation.isPending}
-                  data-testid="button-submit-report">
-                  {submitMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  Send report
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        )}
-
-        <p className="text-center text-xs text-muted-foreground">
-          Nothing happens automatically. We confirm every report by email and review it before we activate a plan.
-        </p>
+  if (submitted) return (
+    <AuthPage
+      eyebrow="Report a loss"
+      heading={<span data-testid="text-report-submitted">Please check <em>your email</em></span>}
+      lede={<>If the details match a HeartPlan, we've sent a link to <strong>{requesterEmail.trim()}</strong>. Open it to confirm your report. It works for seven days.</>}
+      aside={aside}
+      links={<p>Something not right? <button type="button" className="sal-auth-inline" onClick={() => setSubmitted(false)} data-testid="button-edit-report">Check the details and send again</button></p>}
+    >
+      <div className="sal-auth-note">
+        <p><strong>Don't see it?</strong> Check your spam folder first. The email only arrives if your address is the one listed for you in their plan.</p>
+        <p className="mt-2">If you're not sure which address they used, call us at <a className="font-semibold underline underline-offset-4" href="tel:8885572083">888-557-2083</a> and we'll help.</p>
       </div>
-    </div>
+    </AuthPage>
+  );
+
+  return (
+    <AuthPage
+      eyebrow="Report a loss"
+      heading={<>Tell us about <em>a loss</em></>}
+      lede="We're sorry for your loss. If they had a HeartPlan and named you as a trusted contact, let us know here."
+      aside={aside}
+      links={<p>No HeartPlan, or not sure? <Link href="/get-started" data-testid="link-report-get-started">Get help from our care team</Link></p>}
+    >
+      <form onSubmit={handleSubmit} className="sal-auth-form">
+        <section className="sal-auth-group" aria-labelledby="report-planner">
+          <h2 id="report-planner">The person who died</h2>
+          <div className="sal-auth-field">
+            <Label htmlFor="plannerName">Their full name</Label>
+            <Input id="plannerName" value={plannerName} maxLength={200} required
+              onChange={(e) => setPlannerName(e.target.value)} data-testid="input-planner-name" />
+          </div>
+          <div className="sal-auth-field">
+            <Label htmlFor="plannerEmail">Their email</Label>
+            <Input id="plannerEmail" type="email" value={plannerEmail} maxLength={255} required aria-describedby="plannerEmail-hint"
+              onChange={(e) => setPlannerEmail(e.target.value)} data-testid="input-planner-email" />
+            <p id="plannerEmail-hint" className="sal-auth-hint">The one they used for their HeartPlan.</p>
+          </div>
+        </section>
+
+        <section className="sal-auth-group" aria-labelledby="report-requester">
+          <h2 id="report-requester">About you</h2>
+          <div className="sal-auth-field">
+            <Label htmlFor="requesterName">Your full name</Label>
+            <Input id="requesterName" autoComplete="name" value={requesterName} maxLength={200} required
+              onChange={(e) => setRequesterName(e.target.value)} data-testid="input-requester-name" />
+          </div>
+          <div className="sal-auth-field">
+            <Label htmlFor="requesterEmail">Your email</Label>
+            <Input id="requesterEmail" type="email" autoComplete="email" value={requesterEmail} maxLength={255} required aria-describedby="requesterEmail-hint"
+              onChange={(e) => setRequesterEmail(e.target.value)} data-testid="input-requester-email" />
+            <p id="requesterEmail-hint" className="sal-auth-hint">Use the address they listed for you as a trusted contact.</p>
+          </div>
+          <div className="sal-auth-field">
+            <Label htmlFor="requesterPhone">Your phone number (optional)</Label>
+            <Input id="requesterPhone" type="tel" autoComplete="tel" value={requesterPhone} maxLength={50}
+              onChange={(e) => setRequesterPhone(e.target.value)} data-testid="input-requester-phone" />
+          </div>
+          <div className="sal-auth-field">
+            <Label htmlFor="message">Anything else we should know? (optional)</Label>
+            <Textarea id="message" value={message} maxLength={2000} rows={3} aria-describedby="message-hint"
+              onChange={(e) => setMessage(e.target.value)} data-testid="input-report-message" />
+            <p id="message-hint" className="sal-auth-hint">For example, the date they died or the best time to reach you.</p>
+          </div>
+        </section>
+
+        <SubmitButton pending={submitMutation.isPending} pendingLabel="Sending your report…" data-testid="button-submit-report">Send report</SubmitButton>
+      </form>
+    </AuthPage>
   );
 }

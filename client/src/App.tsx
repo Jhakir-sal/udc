@@ -362,11 +362,13 @@ function AppContent() {
       path === "/" &&
       !!onboardingQuery.data.idVerificationFallbackAvailable;
     if (!onboardingQuery.data.certificateId && !onboardingQuery.data.complete) {
+      // The dashboard reminder sends people who skipped the ID check here.
+      if (path === "/complete-verification") return withPublicShell(<CompleteVerification />);
       if (path !== "/" && path !== "/upload") return <CanonicalRedirect to="/" />;
       return <AuthenticatedApp isPlanner={false} showDemoSwitcher={demoSelectorEligible} registrationCaseId={onboardingQuery.data.certificateId} />;
     }
     if (!onboardingQuery.data.complete && !mayReturnToDashboardAfterIdFailure) {
-      return <Onboarding />;
+      return withPublicShell(<Onboarding />);
     }
   }
 

@@ -2070,6 +2070,8 @@ export async function registerRoutes(
             require_matching_selfie: true,
           },
         },
+        // Sign-up is already signed in here, so finish on the dashboard.
+        return_url: `${req.protocol}://${req.get("host")}/`,
       });
       
       // Update user with verification session ID

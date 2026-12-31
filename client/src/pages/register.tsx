@@ -44,6 +44,13 @@ export default function Register() {
     }
   };
 
+  // Confirming the email already signed them in, so go straight to the dashboard.
+  useEffect(() => {
+    if (step !== "complete") return;
+    const timer = window.setTimeout(() => window.location.assign("/"), 2000);
+    return () => window.clearTimeout(timer);
+  }, [step]);
+
   // Create account mutation
   const createAccountMutation = useMutation({
     mutationFn: async (data: { email: string; password: string; firstName: string; lastName: string; consent: { termsAccepted: boolean; privacyAcknowledged: boolean; communicationsConsent: boolean } }) => {
@@ -252,7 +259,7 @@ export default function Register() {
     "phone": { title: <>Add your <em>phone</em></>, lede: "We'll text you a code. It makes signing in safer." },
     "verify-phone": { title: <>Check your <em>texts</em></>, lede: <>Enter the six-digit code we sent to <strong>{phoneNumber}</strong>.</> },
     "id-verification": { title: <>Confirm it's <em>you</em></>, lede: "Stripe Identity checks your ID, which helps protect your loved one's information." },
-    "complete": { title: <>You're <em>all set</em></>, lede: hasLinkedCertificate ? "Your case is linked, and we've emailed your Certificate ID." : "Your account is ready." },
+    "complete": { title: <>You're <em>all set</em></>, lede: `${hasLinkedCertificate ? "Your case is linked, and we've emailed your Certificate ID." : "Your account is ready."} Taking you to your dashboard…` },
   }[step];
 
   return (

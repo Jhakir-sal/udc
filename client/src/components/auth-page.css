@@ -19,6 +19,17 @@
 .sal-auth .sal-auth-code{display:flex;justify-content:flex-start;gap:10px}
 .sal-auth .sal-auth-slot{width:52px;height:58px;font-size:1.4rem;font-weight:600;border-color:var(--sal-dark-line,#cfcbb9);background:var(--sal-dark-field,#fffdf7)}
 .sal-auth-body .sal-auth-code input{flex:1;min-width:0;max-width:60px;height:58px;padding:0;text-align:center;font-size:1.4rem;font-weight:600}
+.sal-auth-body textarea{border-radius:3px;border-color:var(--sal-dark-line,#cfcbb9);background:var(--sal-dark-field,#fffdf7);font-size:1rem;line-height:1.5}
+.sal-auth-group{display:grid;gap:16px;margin:0;min-width:0}
+.sal-auth-group h2{font:500 1.3rem/1.2 var(--font-serif)!important;letter-spacing:-.01em!important;margin:0}
+.sal-auth-group+.sal-auth-group{border-top:1px solid var(--sal-dark-line,#d9d5c5);padding-top:22px;margin-top:6px}
+.sal-auth-choices{display:grid;gap:10px}
+.sal-auth-choices button{width:100%;min-height:56px;height:auto;justify-content:space-between;padding:12px 18px;border-radius:3px;border-color:var(--sal-dark-line,#cfcbb9);background:var(--sal-dark-field,#fffdf7);font-size:1rem;text-align:left;white-space:normal}
+.sal-auth-choices button:hover{border-color:var(--sal-copper)}
+.sal-auth-document{max-height:20rem;overflow-y:auto;padding:18px 20px;background:var(--sal-dark-field,#fffdf7);border:1px solid var(--sal-dark-line,#cfcbb9);border-radius:3px;font-size:.92rem;line-height:1.6;display:grid;gap:12px}
+.sal-auth-document p{margin:0}
+.sal-auth-document ol{list-style:decimal;margin:0;padding-left:1.3rem;display:grid;gap:6px}
+.sal-auth-check{display:flex;align-items:flex-start;gap:12px;font-size:.92rem;line-height:1.5;cursor:pointer}
 .sal-auth-note{padding:14px 16px;background:var(--sal-paper);border:1px solid var(--sal-dark-line,#d9d5c5);border-radius:3px;font-size:.9rem;line-height:1.55;margin:0}
 .sal-auth-links{display:grid;gap:8px;margin-top:22px;font-size:.92rem;line-height:1.6;color:var(--sal-dark-copy,#59665c)}
 .sal-auth-links p{margin:0}
