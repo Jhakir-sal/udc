@@ -37,6 +37,10 @@ COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 
+# Commit this image was built from, reported by /healthz.
+ARG APP_REVISION=unknown
+ENV APP_REVISION=$APP_REVISION
+
 USER nonroot
 EXPOSE 5000
 CMD ["node", "dist/index.cjs"]

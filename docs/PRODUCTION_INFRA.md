@@ -1,7 +1,8 @@
 # UDC production infrastructure plan
 
 The low-cost production foundation is provisioned and the app is running at
-`https://udc-prd-eus2-web01.azurewebsites.net`. Public app access is enabled;
+`https://app.stepsafterlife.com` (also reachable at
+`https://udc-prd-eus2-web01.azurewebsites.net`). Public app access is enabled;
 SCM access remains denied. The app is **not ready for real data or production
 operations**: administrator MFA, provider delivery, monitoring and a
 coordinated recovery procedure remain unverified. The separate `UDC-Staging`
@@ -59,8 +60,10 @@ inbound traffic on redeployment. The later database secret, role assignment and
 image configuration are not represented in the template; review and reconcile
 this drift before making a later deployment.
 
-No custom domain, deployment identity/workflow or
-monitoring alerts have been configured. Production capacity, networking, DNS, recovery
+The custom domain `app.stepsafterlife.com` was set up in December 2026.
+Monitoring alerts have not been configured, and the production deployment
+identity must be created before automatic deployment is enabled (see
+[Automatic production deployment](#automatic-production-deployment)). Production capacity, networking, DNS, recovery
 objectives and privacy/security requirements remain unapproved. Basic hosting
 and single-region storage/database provide no high availability; assess and
 scale them before real traffic. PostgreSQL reported an earliest restore point
@@ -71,6 +74,13 @@ recovery of real data or a measured recovery-time test. Keep real data out
 until coordinated recovery, monitoring, authorization and provider isolation
 have been validated. Synthetic recovery versions may remain in Blob and
 soft-deleted Key Vault retention until their configured retention periods expire.
+
+On December 28, 2026, commit `dff950e7ef63392427c1f16244e3a0574e6063f1`
+was built for `https://app.stepsafterlife.com` and manually deployed by digest
+`sha256:3a9b0410bdea5fadbaca0f323a1b06e8a733be461b2c32db8e510e6c94843379`.
+It moved the image to Node 26 and has no schema changes. Public checks loaded
+the home, Get started, concierge and both registration pages; no form was
+submitted. To roll back, use the December 8 digest below.
 
 On December 8, 2026, commit `e961b31bbde17953eb038b4f9c47a229243bff89`
 was built with the production hostname, scanned with Trivy (no high or critical
@@ -93,9 +103,9 @@ existing Replit database or restore a complete dump over it without first
 reviewing the source schema, migration history, restore method and rollback.
 The source and scope of the real data and Blob objects are not yet established.
 
-The default App Service hostname is provisionally configured as
-`PUBLIC_APP_URL`; replacing it with a custom domain also requires updating
-Blob CORS and rebuilding the image's `PRODUCTION_SITE_URL`. Add provider keys
+The image's `PRODUCTION_SITE_URL` is `https://app.stepsafterlife.com`.
+`PUBLIC_APP_URL` and the Blob CORS rule were originally configured for the
+default App Service hostname; confirm both now include the custom domain. Add provider keys
 directly to Key Vault, not to chat. The UDC SendGrid key is configured through
 a resolved Key Vault reference and `FROM_EMAIL` is set to the approved sender.
 A controlled test was accepted by SendGrid and its recipient confirmed
@@ -309,8 +319,9 @@ post-cutover reconciliation still need an Azure rehearsal.
    database/Blob recovery plan. Do not overwrite or lose post-cutover writes;
    reconcile payment and message events before replay or resumption.
 
-There is no documented dedicated health endpoint yet. Choose and test a
-non-mutating probe before configuring production health checks. Review existing
+`GET /healthz` is a read-only probe that returns the running commit. It answers
+only after startup has finished and does not check the database afterwards. Use
+it for the App Service health check. Review existing
 request/response logging for sensitive data, then set alerts for availability,
 errors, database/storage failures, webhook failures, campaign delivery and
 provider spend without exposing user data.
@@ -346,8 +357,35 @@ moderate findings. No exceptions have been approved. See
 complete inventories, limitations, and remediation requirements; counts may
 change with the image and database.
 CI must pass before deployment. GitHub-hosted CI passed for commit `e961b31`;
-the production image was separately published and deployed manually. CI builds
-and scans an image but does not publish or deploy it.
+that release was published and deployed manually. Pushes to `main` can now also
+deploy to production, as described next.
+
+### Automatic production deployment
+
+The `deploy-production` job in [CI](../.github/workflows/ci.yml) runs only for
+pushes to `main`, after all other jobs pass, and only when the repository
+variable `UDC_PRODUCTION_DEPLOY_ENABLED` is `true`. There is no approval step:
+**merging or pushing to `main` releases to production.** The job:
+
+1. skips itself if `main` already has a newer commit;
+2. stops if `migrations`, `shared/schema.ts` or `shared/models` changed since the
+   live release. It never runs migrations. Apply them, set the variable
+   `UDC_PRODUCTION_MIGRATED_SHA` to the commit being released, then re-run the job;
+3. builds, scans and publishes the production image, and deploys it by digest;
+4. waits up to about ten minutes for `/healthz` to report the new commit, and
+   otherwise restores the previous image and fails. Restoring the image does not
+   undo database changes.
+
+It signs in with a federated identity whose subject is limited to this
+repository's `main` branch, so no Azure password is stored in GitHub. That
+identity needs `Website Contributor` on the web app, and `Reader` and `AcrPush`
+on the registry. The repository variables are `AZURE_CLIENT_ID`,
+`AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `UDC_PRODUCTION_DEPLOY_ENABLED`.
+The first automatic deployment has not yet been verified. To pause releases, set
+`UDC_PRODUCTION_DEPLOY_ENABLED` to `false`. Protect `main`, because anyone who
+can push to it can release.
+
+### Staging deployment
 
 The currently authenticated GitHub account has write, but not admin, access
 to `Jhakir-sal/udc`; `main` is unprotected and no environments were visible.

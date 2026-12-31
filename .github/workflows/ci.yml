@@ -165,3 +165,131 @@ jobs:
           scanners: vuln
           severity: HIGH,CRITICAL
           exit-code: "1"
+
+  deploy-production:
+    name: Deploy to Azure production
+    # Runs only for pushes to main, after every check above has passed.
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && vars.UDC_PRODUCTION_DEPLOY_ENABLED == 'true'
+    needs: [test, typecheck, dependency-audit, browser, container]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: udc-production-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RESOURCE_GROUP: UDC-Production
+      WEBAPP: udc-prd-eus2-web01
+      ACR: udcprdeus2acr01
+      REPOSITORY: udcprdeus2acr01.azurecr.io/udc
+      SITE_URL: https://app.stepsafterlife.com
+      MIGRATED_SHA: ${{ vars.UDC_PRODUCTION_MIGRATED_SHA }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Skip if a newer commit is on main
+        id: latest
+        run: |
+          set -euo pipefail
+          head="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipped: main has moved on to $head, which deploys itself."
+          fi
+      - name: Sign in to Azure
+        if: steps.latest.outputs.current == 'true'
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Check the running release and database changes
+        id: previous
+        if: steps.latest.outputs.current == 'true'
+        run: |
+          set -euo pipefail
+          image="$(az webapp config show --resource-group "$RESOURCE_GROUP" --name "$WEBAPP" --query linuxFxVersion -o tsv)"
+          image="${image#DOCKER|}"
+          if [[ ! "$image" =~ ^"$REPOSITORY"@sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Unexpected production image '$image'; there is no known release to roll back to."
+            exit 1
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          # Image tags start with the commit they were built from.
+          deployed="$(az acr repository show --name "$ACR" --image "udc@${image##*@}" --query 'tags[]' -o tsv | grep -oE '^[0-9a-f]{40}' | head -n 1 || true)"
+          echo "Running $image from commit ${deployed:-unknown}"
+          if [[ "$MIGRATED_SHA" == "$GITHUB_SHA" ]]; then
+            echo "Database confirmed ready for this commit."
+          elif [[ -z "$deployed" ]] || ! git cat-file -e "$deployed^{commit}" 2>/dev/null; then
+            echo "::error::Cannot tell which commit is live, so database changes cannot be ruled out. If the database is ready, set UDC_PRODUCTION_MIGRATED_SHA to $GITHUB_SHA and re-run this job."
+            exit 1
+          elif ! git diff --quiet "$deployed" "$GITHUB_SHA" -- migrations shared/schema.ts shared/models; then
+            echo "::error::The database schema changed since the live release. This workflow does not run migrations. Apply them, set the repository variable UDC_PRODUCTION_MIGRATED_SHA to $GITHUB_SHA, then re-run this job."
+            exit 1
+          fi
+      - name: Build production image
+        id: build
+        if: steps.latest.outputs.current == 'true'
+        run: |
+          set -euo pipefail
+          image="$REPOSITORY:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker build --pull --provenance=false \
+            --build-arg "PRODUCTION_SITE_URL=$SITE_URL" \
+            --build-arg "APP_REVISION=$GITHUB_SHA" \
+            -t "$image" .
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Scan production image
+        if: steps.latest.outputs.current == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.build.outputs.image }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - name: Publish image
+        id: publish
+        if: steps.latest.outputs.current == 'true'
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          set -euo pipefail
+          az acr login --name "$ACR"
+          docker push "$IMAGE"
+          digest="$(az acr repository show --name "$ACR" --image "udc:${IMAGE##*:}" --query digest -o tsv)"
+          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not resolve the published image digest."
+            exit 1
+          fi
+          echo "image=$REPOSITORY@$digest" >> "$GITHUB_OUTPUT"
+      - name: Deploy, verify and roll back on failure
+        if: steps.latest.outputs.current == 'true'
+        env:
+          IMAGE: ${{ steps.publish.outputs.image }}
+          PREVIOUS: ${{ steps.previous.outputs.image }}
+        run: |
+          set -euo pipefail
+          # Changing the image restarts the app; a separate restart would cancel it.
+          set_image() {
+            az webapp config container set --resource-group "$RESOURCE_GROUP" --name "$WEBAPP" --container-image-name "$1" --output none
+          }
+          if set_image "$IMAGE"; then
+            for _ in {1..60}; do
+              revision="$(curl --silent --max-time 10 "$SITE_URL/healthz" | jq -r '.revision? // empty' 2>/dev/null || true)"
+              if [[ "$revision" == "$GITHUB_SHA" ]] && curl --fail --silent --max-time 20 --output /dev/null "$SITE_URL/get-started"; then
+                echo "Commit $GITHUB_SHA is live as $IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+                echo "Previous release: $PREVIOUS" | tee -a "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              sleep 10
+            done
+          fi
+          echo "::error::The new release did not come up, so production is being set back to $PREVIOUS"
+          set_image "$PREVIOUS"
+          exit 1

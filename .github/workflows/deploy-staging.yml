@@ -15,8 +15,11 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       full_browser: true
+    # ci.yml's production deploy job declares id-token, so GitHub requires the
+    # caller to allow it. That job only runs on pushes, never from here.
     permissions:
       contents: read
+      id-token: write
 
   deploy:
     needs: ci

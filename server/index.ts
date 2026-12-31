@@ -7,6 +7,13 @@ import { seedDatabase } from "./seed";
 const app = express();
 const httpServer = createServer(app);
 
+// Read-only probe for Azure and the deploy workflow. The server only starts
+// listening once startup has finished, so any response means it is ready.
+app.get("/healthz", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ status: "ok", revision: process.env.APP_REVISION || "unknown" });
+});
+
 declare module "http" {
   interface IncomingMessage {
     rawBody: unknown;
