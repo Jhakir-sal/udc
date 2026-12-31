@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRoute } from "wouter";
-import { Building2, CheckCircle2, FileUp, Loader2, Lock, ShieldCheck, XCircle } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { Loader2 } from "lucide-react";
+import { AuthPage } from "@/components/auth-page";
+import { FileDrop } from "@/components/file-drop";
+import { SubmitButton } from "@/components/signup-form";
 
 const MAX_SIZE = 10 * 1024 * 1024;
 const TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
@@ -33,10 +33,14 @@ export default function FuneralHomeUploadPage() {
     },
   });
 
+  const choose = (next: File) => {
+    if (!TYPES.includes(next.type)) { setFile(null); return setError("Choose a PDF, JPEG, PNG or WebP file."); }
+    if (next.size > MAX_SIZE) { setFile(null); return setError("The file must be 10 MB or smaller."); }
+    setFile(next); setError("");
+  };
+
   const submit = async () => {
     if (!file || !token) return;
-    if (!TYPES.includes(file.type)) return setError("Choose a PDF, JPEG, PNG, or WebP file.");
-    if (file.size > MAX_SIZE) return setError("The file must be 10 MB or smaller.");
     setError(""); setStatus("uploading"); setProgress(15);
     try {
       const xhr = new XMLHttpRequest();
@@ -64,39 +68,43 @@ export default function FuneralHomeUploadPage() {
     }
   };
 
-  const unavailable = isError || (data && ["expired", "revoked", "completed"].includes(String(data.status || data.invitationStatus || "").toLowerCase()));
+  const invitationStatus = String(data?.status || "").toLowerCase();
+  const unavailable = isError || ["expired", "revoked", "completed"].includes(invitationStatus);
+  const aside = {
+    title: "About this link",
+    items: [
+      "It was made for your funeral home only",
+      "It works once, for a limited time",
+      "Our care team reviews the document before doing anything else",
+      <>Questions? Call <a href="tel:8885572083">888-557-2083</a></>,
+    ],
+  };
+
+  if (status === "success") return (
+    <AuthPage eyebrow="For funeral homes" heading={<>Document <em>received</em></>} aside={aside}
+      lede="Thank you. Our care team will review it, and you can close this page.">{null}</AuthPage>
+  );
+  if (!isLoading && unavailable) return (
+    <AuthPage eyebrow="For funeral homes" aside={aside}
+      heading={invitationStatus === "completed" ? <>This link has <em>been used</em></> : <>This link is <em>unavailable</em></>}
+      lede={invitationStatus === "completed"
+        ? "We already have a document from this invitation. To send another, ask the person who invited you for a new link."
+        : "It may have expired or been cancelled. Ask the person who invited you for a new link."}>{null}</AuthPage>
+  );
+
   return (
-    <div className="px-4 py-10">
-      <div className="mx-auto max-w-xl">
-        <header className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Building2 /></div>
-          <h1 className="mt-2 text-2xl font-semibold">Secure certificate upload</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Your funeral home was invited to provide a document for a Steps After Life case.</p>
-        </header>
-        <Card>
-          <CardHeader><CardTitle className="text-lg">Upload the requested certificate</CardTitle></CardHeader>
-          <CardContent className="space-y-5">
-            {isLoading ? <div className="flex justify-center py-8"><Loader2 className="animate-spin" /></div> :
-              unavailable ? <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm"><XCircle className="mb-2 text-destructive" /><p className="font-medium">This invitation is no longer available.</p><p className="mt-1 text-muted-foreground">Please contact the person who sent the invitation for a new secure link.</p></div> :
-              status === "success" ? <div className="rounded-lg border border-green-300 bg-green-50 p-5 text-center text-green-800"><CheckCircle2 className="mx-auto mb-2" /><p className="font-semibold">Document received</p><p className="mt-1 text-sm">Thank you. The Steps After Life team will review the upload securely.</p></div> :
-              <>
-                {data?.funeralHomeName && <div className="rounded-lg bg-muted/50 p-3 text-sm"><p className="text-muted-foreground">Invited funeral home</p><p className="font-medium">{data.funeralHomeName}</p></div>}
-                <div className="rounded-lg border-2 border-dashed p-6 text-center">
-                  <FileUp className="mx-auto mb-2 h-8 w-8 text-primary" />
-                  <p className="font-medium">{file ? file.name : "Choose a certificate file"}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">PDF, JPEG, PNG, or WebP · maximum 10 MB</p>
-                  <input id="funeral-upload" type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => { setFile(e.target.files?.[0] || null); setError(""); }} />
-                  <Button variant="outline" className="mt-4" asChild><label htmlFor="funeral-upload" className="cursor-pointer">Select file</label></Button>
-                </div>
-                {status === "uploading" && <div className="space-y-2"><Progress value={progress} /><p className="text-center text-xs text-muted-foreground">Uploading securely… {progress}%</p></div>}
-                {error && <p className="text-sm text-destructive">{error}</p>}
-                <Button className="w-full" disabled={!file || status === "uploading"} onClick={submit}><Lock className="mr-2 h-4 w-4" />{status === "uploading" ? "Uploading…" : "Upload certificate"}</Button>
-                <div className="space-y-2 text-xs text-muted-foreground"><p className="flex gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-primary" />Your file is sent through a secure, time-limited invitation.</p><p>Review the file name before submitting. The Steps After Life team will review your document before taking further action.</p></div>
-              </>}
-          </CardContent>
-        </Card>
-        <p className="mt-5 text-center text-xs text-muted-foreground">By uploading, you confirm you are authorized to provide this document. See our privacy policy for how submitted documents are handled.</p>
-      </div>
-    </div>
+    <AuthPage eyebrow="For funeral homes" heading={<>Secure certificate <em>upload</em></>} aside={aside}
+      lede={<>{data?.funeralHomeName ? <><strong>{data.funeralHomeName}</strong> was</> : "Your funeral home was"} invited to send a death certificate for a Steps After Life case.</>}
+      links={<p>By uploading, you confirm you're authorized to provide this document. Read our <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>}>
+      {isLoading ? <Loader2 className="h-6 w-6 animate-spin" role="status" aria-label="Checking your invitation" /> : (
+        <form className="sal-auth-form" onSubmit={(event) => { event.preventDefault(); submit(); }}>
+          <FileDrop id="funeral-upload" title="Drop the certificate here, or choose a file" hint="PDF, JPEG, PNG or WebP, up to 10 MB"
+            accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onFile={choose} fileName={file?.name} testId="dropzone-funeral-upload"
+            busy={status === "uploading" ? { title: "Uploading your document…", progress } : null} />
+          {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+          <SubmitButton pending={status === "uploading"} pendingLabel="Uploading…" disabled={!file} data-testid="button-funeral-upload">Send certificate</SubmitButton>
+        </form>
+      )}
+    </AuthPage>
   );
 }

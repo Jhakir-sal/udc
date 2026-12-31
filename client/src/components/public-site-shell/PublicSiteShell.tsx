@@ -11,13 +11,13 @@ const publicLinks = [
   // { href: "/end-of-life-concierge", label: "End-of-Life Concierge", cta: null, desktopTestId: "link-concierge-header", mobileTestId: "link-concierge-header-mobile" },
   { href: "/get-started", label: "Get started", cta: "register", desktopTestId: "button-get-started", mobileTestId: "button-get-started-mobile" },
   { href: "/login", label: "Sign in", cta: "login", desktopTestId: "button-family-login", mobileTestId: "button-family-login-menu" },
-  { href: "/blockchain", label: "Partner portal", cta: "partner_portal", desktopTestId: "button-blockchain-portal", mobileTestId: "button-blockchain-mobile" },
+  { href: "/partner-portal", label: "Partner portal", cta: "partner_portal", desktopTestId: "button-blockchain-portal", mobileTestId: "button-blockchain-mobile" },
 ] as const;
 
 const publicPagePaths = new Set([
   "/", "/login", "/team-login", "/team-register", "/auth/complete", "/get-started",
   "/family-register", "/register", "/heartplan", "/heartplan-register",
-  "/forgot-password", "/blockchain", "/demo", "/demo/select",
+  "/forgot-password", "/partner-portal", "/blockchain", "/demo", "/demo/select",
   "/demo/heartplan", "/demo/family", "/demo/partner", "/demo/lpoa",
   "/report-loss", "/activation-confirm", "/legal/terms", "/legal/privacy",
   "/legal/tcpa", "/orsa/heartplan", "/end-of-life-concierge", "/stories/bringing-him-home",

@@ -686,7 +686,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCertificateByBlockchainHash(blockchainHash: string): Promise<Certificate | undefined> {
-    const [certificate] = await db.select().from(certificates).where(eq(certificates.blockchainHash, blockchainHash));
+    // Partners are given the 28-character Record ID, which starts the stored
+    // code. Only the full ID matches, so shorter guesses can't find a record.
+    const recordId = blockchainHash.trim().toUpperCase();
+    const match = /^BC[0-9A-Z]{26}$/.test(recordId)
+      ? sql`left(${certificates.blockchainHash}, 30) = ${`0x${recordId}`}`
+      : eq(certificates.blockchainHash, blockchainHash);
+    const [certificate] = await db.select().from(certificates).where(match);
     return certificate;
   }
 

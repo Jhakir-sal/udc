@@ -205,7 +205,7 @@ function RecentCertificateCard({ certificate, showFamily, isAdmin }: { certifica
   const statusColors = {
     pending: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
     verified: "bg-green-500/10 text-green-700 dark:text-green-400",
-    processing: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+    processing: "bg-chart-3/20 text-foreground",
     completed: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
   };
 
@@ -1554,7 +1554,7 @@ export default function Dashboard() {
                 </div>
                 <div className="flex items-center justify-between py-2">
                   <div className="flex items-center gap-2">
-                    <div className="h-2 w-2 rounded-full bg-blue-500" />
+                    <div className="h-2 w-2 rounded-full bg-chart-3" />
                     <span className="text-sm">Active</span>
                   </div>
                   <span className="font-medium">{visibleAccounts.filter(a => a.status === "active").length || 0}</span>

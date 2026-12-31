@@ -399,7 +399,7 @@ export function buildNextOfKinNotificationEmail(params: {
             <td style="padding: 40px;">
               <h2 style="color: #32453A; margin: 0 0 16px; font-size: 20px;">Dear ${nextOfKinName},</h2>
               <p style="color: #444; line-height: 1.6; font-size: 15px; margin: 0 0 16px;">
-                We are writing to inform you that a blockchain-verified death certificate record has been created for <strong>${deceasedName}</strong>.
+                We are writing to inform you that a death certificate record has been created for <strong>${deceasedName}</strong>.
               </p>
               <p style="color: #444; line-height: 1.6; font-size: 15px; margin: 0 0 16px;">
                 This record was submitted by <strong>${submitterName}</strong> at <strong>${submitterOrganization}</strong>.
@@ -407,7 +407,7 @@ export function buildNextOfKinNotificationEmail(params: {
               <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8f7f4; border-radius: 8px; margin: 24px 0; border: 1px solid #D6CDB3;">
                 <tr>
                   <td style="padding: 20px;">
-                    <p style="color: #956834; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px;">Blockchain Certificate ID</p>
+                    <p style="color: #956834; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px;">Record ID</p>
                     <p style="color: #32453A; font-size: 18px; font-weight: bold; font-family: monospace; margin: 0;">${blockchainId}</p>
                   </td>
                 </tr>
@@ -627,7 +627,7 @@ export function buildLpoaSignatureRequestEmail(params: {
     html: `
 <!doctype html>
 <html>
-<body style="margin:0;padding:32px;background:#f4f4f4;font-family:Arial,sans-serif;color:#26352d">
+<body style="margin:0;padding:32px;background:#f4f4f4;font-family:Arial,sans-serif;color:#32453A">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center">
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:100%;background:#fff;border-radius:12px;overflow:hidden">
@@ -640,7 +640,7 @@ export function buildLpoaSignatureRequestEmail(params: {
           <p style="text-align:center;margin:28px 0">
             <a href="${onboardingUrl}" style="display:inline-block;padding:14px 28px;border-radius:7px;background:#32453A;color:#fff;text-decoration:none;font-weight:600">Review and sign securely</a>
           </p>
-          <p style="font-size:13px;color:#66756d;line-height:1.5">For your protection, sign in to your existing account before reviewing the authorization. Do not forward this message.</p>
+          <p style="font-size:13px;color:#577178;line-height:1.5">For your protection, sign in to your existing account before reviewing the authorization. Do not forward this message.</p>
         </td></tr>
       </table>
     </td></tr>
@@ -985,12 +985,12 @@ export function buildCertificateIdEmail(params: {
             <td style="padding: 40px;">
               <h2 style="color: #32453A; margin: 0 0 16px; font-size: 20px;">Welcome, ${recipientName}</h2>
               <p style="color: #444; line-height: 1.6; font-size: 15px; margin: 0 0 16px;">
-                Your email has been verified and your family account is now active. As promised, here is the blockchain-verified Certificate ID for the case of <strong>${deceasedName}</strong>.
+                Your email has been verified and your family account is now active. As promised, here is the Record ID for the case of <strong>${deceasedName}</strong>.
               </p>
               <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8f7f4; border-radius: 8px; margin: 24px 0; border: 1px solid #D6CDB3;">
                 <tr>
                   <td style="padding: 24px;">
-                    <p style="color: #956834; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px;">Blockchain Certificate ID</p>
+                    <p style="color: #956834; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px;">Record ID</p>
                     <p style="color: #32453A; font-size: 18px; font-weight: bold; font-family: monospace; margin: 0;">${blockchainId}</p>
                     <p style="color: #577178; font-size: 12px; margin: 8px 0 0;">Case: ${deceasedName}</p>
                   </td>

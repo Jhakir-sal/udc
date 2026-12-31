@@ -85,20 +85,20 @@ const statusColors: Record<string, string> = {
   not_completed: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
   unsuccessful: "bg-red-500/10 text-red-700 dark:text-red-400",
   not_applicable: "bg-gray-500/10 text-gray-700 dark:text-gray-400",
-  identified: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  identified: "bg-chart-3/20 text-foreground",
   verified: "bg-green-500/10 text-green-700 dark:text-green-400",
   benefits_pending: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
   benefits_active: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   benefits_denied: "bg-red-500/10 text-red-700 dark:text-red-400",
-  scheduled: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  scheduled: "bg-chart-3/20 text-foreground",
   confirmed: "bg-green-500/10 text-green-700 dark:text-green-400",
   completed: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   cancelled: "bg-gray-500/10 text-gray-700 dark:text-gray-400",
   no_show: "bg-red-500/10 text-red-700 dark:text-red-400",
   pending_approval: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
-  approved: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
-  in_progress: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
-  submitted: "bg-purple-500/10 text-purple-700 dark:text-purple-400",
+  approved: "bg-chart-3/20 text-foreground",
+  in_progress: "bg-chart-3/20 text-foreground",
+  submitted: "bg-accent/20 text-foreground",
   rejected: "bg-red-500/10 text-red-700 dark:text-red-400",
 };
 
@@ -803,8 +803,8 @@ export default function Benefits() {
           <Card className="hover-elevate">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10">
-                  <Building2 className="h-5 w-5 text-blue-600" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-chart-3/15">
+                  <Building2 className="h-5 w-5 text-chart-3" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold" data-testid="stat-gov-notifications">
@@ -835,8 +835,8 @@ export default function Benefits() {
           <Card className="hover-elevate">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/10">
-                  <Calendar className="h-5 w-5 text-purple-600" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/15">
+                  <Calendar className="h-5 w-5 text-accent" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold" data-testid="stat-appointments">

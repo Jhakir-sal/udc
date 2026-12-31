@@ -1,39 +1,20 @@
-import { useState } from "react";
-import { formatPhone } from "@/lib/utils";
+import { useRef, useState } from "react";
+import { AppFormPage } from "@/components/auth-page";
+import { CodeInput, PhoneField } from "@/components/signup-form";
+import { serverMessage } from "@/lib/auth-utils";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FAMILY_DOCUMENT_TYPES } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Shield,
-  Smartphone,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  Lock,
-  Phone,
-  User,
-  Mail,
-  FileText,
-  Upload,
-  ExternalLink,
-  Trash2,
-} from "lucide-react";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
+import { ExternalLink, Loader2, Trash2, Upload } from "lucide-react";
 
 type PhoneStep = "idle" | "enter" | "verify";
 
@@ -44,12 +25,13 @@ export default function SettingsPage() {
   const [phoneStep, setPhoneStep] = useState<PhoneStep>("idle");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [verifyCode, setVerifyCode] = useState("");
-  const [codeSentVia, setCodeSentVia] = useState<"sms" | "email">("email");
+  const [removingDocId, setRemovingDocId] = useState<string | null>(null);
 
   const securityQuery = useQuery({
     queryKey: ["/api/user/security"],
   });
 
+  const uploadInput = useRef<HTMLInputElement>(null);
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [docType, setDocType] = useState("other");
   const [selectedCertificateId, setSelectedCertificateId] = useState("");
@@ -68,7 +50,7 @@ export default function SettingsPage() {
     mutationFn: async ({ id, category, status }: { id: string; category?: string; status?: "dismissed" }) =>
       (await apiRequest("PATCH", `/api/family-document-suggestions/${id}`, { category, status })).json(),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/family-documents"] }),
-    onError: (error: any) => toast({ title: "Could not update suggestion", description: error.message, variant: "destructive" }),
+    onError: (error: any) => toast({ title: "Could not update suggestion", description: serverMessage(error, "Please wait a moment and try again."), variant: "destructive" }),
   });
   const confirmSuggestionMutation = useMutation({
     mutationFn: async (id: string) => (await apiRequest("POST", `/api/family-document-suggestions/${id}/confirm`, {})).json(),
@@ -78,12 +60,12 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       toast({ title: "Account added for review", description: "The suggestion was added as an account. Your concierge team still needs to review any action." });
     },
-    onError: (error: any) => toast({ title: "Could not confirm suggestion", description: error.message, variant: "destructive" }),
+    onError: (error: any) => toast({ title: "Could not confirm suggestion", description: serverMessage(error, "Please wait a moment and try again."), variant: "destructive" }),
   });
   const retryAnalysisMutation = useMutation({
     mutationFn: async (id: string) => (await apiRequest("POST", `/api/family-documents/${id}/analyze`, {})).json(),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/family-documents"] }),
-    onError: (error: any) => toast({ title: "Could not retry scan", description: error.message, variant: "destructive" }),
+    onError: (error: any) => toast({ title: "Could not retry scan", description: serverMessage(error, "Please wait a moment and try again."), variant: "destructive" }),
   });
 
   const handleDocUpload = async (files: File[]) => {
@@ -147,11 +129,12 @@ export default function SettingsPage() {
       await apiRequest("DELETE", `/api/family-documents/${docId}`);
     },
     onSuccess: () => {
+      setRemovingDocId(null);
       queryClient.invalidateQueries({ queryKey: ["/api/family-documents"] });
       toast({ title: "Document removed", description: "It is no longer available to you or the Steps After Life team." });
     },
     onError: (error: any) => {
-      toast({ title: "Failed to remove document", description: error.message, variant: "destructive" });
+      toast({ title: "Could not remove the document", description: serverMessage(error, "Please wait a moment and try again."), variant: "destructive" });
     },
   });
 
@@ -163,14 +146,14 @@ export default function SettingsPage() {
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/user/security"] });
       toast({
-        title: data.twoFactorEnabled ? "MFA Enabled" : "MFA Disabled",
+        title: data.twoFactorEnabled ? "Sign-in codes are on" : "Sign-in codes are off",
         description: data.twoFactorEnabled
           ? "You'll receive a code by text message when signing in (email if the text can't be delivered)."
-          : "Multi-factor authentication has been turned off.",
+          : "You'll sign in with just your password.",
       });
     },
     onError: (error: any) => {
-      toast({ title: "Failed to update MFA", description: error.message, variant: "destructive" });
+      toast({ title: "Could not change sign-in codes", description: serverMessage(error, "Please wait a moment and try again."), variant: "destructive" });
     },
   });
 
@@ -179,20 +162,13 @@ export default function SettingsPage() {
       const res = await apiRequest("POST", "/api/user/security/send-phone-code", data);
       return res.json();
     },
-    onSuccess: (data: any) => {
-      const via = data.sentVia === "sms" ? "sms" : "email";
-      setCodeSentVia(via);
+    onSuccess: () => {
       setPhoneStep("verify");
-      toast({
-        title: "Code sent",
-        description:
-          via === "sms"
-            ? "Check your phone for a text message with the verification code."
-            : "Check your email for the verification code.",
-      });
+      setVerifyCode("");
+      toast({ title: "Code sent", description: "We texted a verification code to your phone." });
     },
     onError: (error: any) => {
-      toast({ title: "Failed to send code", description: error.message, variant: "destructive" });
+      toast({ title: "Could not send the code", description: serverMessage(error, "Please wait a moment and try again."), variant: "destructive" });
     },
   });
 
@@ -206,384 +182,195 @@ export default function SettingsPage() {
       setPhoneStep("idle");
       setPhoneNumber("");
       setVerifyCode("");
-      toast({ title: "Phone verified", description: "Your phone number has been verified. You can now enable MFA." });
+      toast({ title: "Phone verified", description: "You can now turn on sign-in codes." });
     },
     onError: (error: any) => {
-      toast({ title: "Verification failed", description: error.message, variant: "destructive" });
+      toast({ title: "Verification failed", description: serverMessage(error, "Please wait a moment and try again."), variant: "destructive" });
     },
   });
 
   const security = securityQuery.data as any;
+  const codesOn = !!security?.twoFactorEnabled || staffMfaRequired;
 
   return (
-    <div className="max-w-2xl mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-serif font-semibold" data-testid="text-settings-title">Account Settings</h1>
-          <p className="text-muted-foreground mt-1">Manage your contact details, security, and documents.</p>
-      </div>
+    <AppFormPage eyebrow="Your account" heading={<span data-testid="text-settings-title">Account <em>settings</em></span>} lede={user?.role === "user" ? "Your details, sign-in security and documents." : "Your details and sign-in security."}>
+      <div className="sal-auth-panels">
+        <section className="sal-auth-panel" aria-labelledby="settings-profile">
+          <h2 id="settings-profile">Your details</h2>
+          <dl className="sal-auth-facts">
+            <div><dt>Name</dt><dd data-testid="text-user-name">{user?.firstName} {user?.lastName}</dd></div>
+            <div><dt>Email</dt><dd data-testid="text-user-email">{user?.email}</dd></div>
+          </dl>
+        </section>
 
-      {user?.role === "user" && <Card data-testid="settings-family-access-link">
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div><p className="font-medium">Family case access</p><p className="text-sm text-muted-foreground">Review identity checks and sharing permissions for invited cases.</p></div>
-          <Button asChild variant="outline"><Link href="/family-access" data-testid="link-settings-family-access">View safeguards</Link></Button>
-        </CardContent>
-      </Card>}
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <User className="h-5 w-5" />
-            Profile
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between py-2">
-            <div className="flex items-center gap-2 text-sm">
-              <Mail className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Email</span>
-            </div>
-            <span className="text-sm font-medium" data-testid="text-user-email">{user?.email}</span>
-          </div>
-          <div className="flex items-center justify-between py-2">
-            <div className="flex items-center gap-2 text-sm">
-              <User className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Name</span>
-            </div>
-            <span className="text-sm font-medium" data-testid="text-user-name">
-              {user?.firstName} {user?.lastName}
-            </span>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Smartphone className="h-5 w-5" />
-            Phone Verification
-          </CardTitle>
-          <CardDescription>
-             Verify your phone before you turn on sign-in codes.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {securityQuery.isLoading ? (
-            <Skeleton className="h-10 w-full" />
-          ) : (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium">Phone Number</p>
-                  {security?.phoneNumber ? (
-                    <p className="text-sm text-muted-foreground" data-testid="text-phone-number">{security.phoneNumber}</p>
-                  ) : (
-                     <p className="text-sm text-muted-foreground">No phone number saved</p>
-                  )}
+        <section className="sal-auth-panel" aria-labelledby="settings-phone">
+          <h2 id="settings-phone">Phone</h2>
+          {securityQuery.isLoading ? <Skeleton className="h-10 w-full" /> : <>
+            {phoneStep === "idle" && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-semibold" data-testid="text-phone-number">{security?.phoneNumber || "No phone number yet"}</span>
+                  {security?.phoneNumber && (security?.phoneVerified
+                    ? <Badge variant="secondary" data-testid="badge-phone-verified">Verified</Badge>
+                    : <Badge variant="outline" data-testid="badge-phone-unverified">Not verified</Badge>)}
                 </div>
-                <div className="flex items-center gap-2">
-                  {security?.phoneVerified ? (
-                    <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 gap-1" data-testid="badge-phone-verified">
-                      <CheckCircle2 className="h-3 w-3" />
-                      Verified
-                    </Badge>
-                  ) : (
-                    <Badge variant="secondary" className="gap-1" data-testid="badge-phone-unverified">
-                      <XCircle className="h-3 w-3" />
-                      Not Verified
-                    </Badge>
-                  )}
-                </div>
+                <Button variant="outline" onClick={() => setPhoneStep("enter")} data-testid="button-add-phone">{security?.phoneNumber ? "Change number" : "Add a number"}</Button>
               </div>
-
-              {phoneStep === "idle" && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPhoneStep("enter")}
-                  data-testid="button-add-phone"
-                >
-                  <Phone className="h-4 w-4 mr-1" />
-                   {security?.phoneNumber ? "Change phone number" : "Add phone number"}
-                </Button>
-              )}
-
-              {phoneStep === "enter" && (
-                <div className="space-y-3 p-4 rounded-lg border bg-muted/30">
-                  <Label htmlFor="phoneNumber">Mobile Phone Number</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="phoneNumber"
-                      type="tel"
-                      placeholder="555-123-4567"
-                      value={formatPhone(phoneNumber)}
-                      onChange={(e) => setPhoneNumber(formatPhone(e.target.value))}
-                      data-testid="input-phone-number"
-                    />
-                    <Button
-                      size="sm"
-                      onClick={() => sendPhoneCodeMutation.mutate({ phoneNumber })}
-                      disabled={sendPhoneCodeMutation.isPending || !phoneNumber}
-                      data-testid="button-send-phone-code"
-                    >
-                      {sendPhoneCodeMutation.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        "Send Code"
-                      )}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => { setPhoneStep("idle"); setPhoneNumber(""); }}
-                      data-testid="button-cancel-phone"
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                     We will text a six-digit code to this number. You must receive the text to verify this phone.
-                  </p>
+            )}
+            {phoneStep === "enter" && (
+              <form className="sal-auth-form" onSubmit={(e) => { e.preventDefault(); sendPhoneCodeMutation.mutate({ phoneNumber }); }}>
+                <PhoneField value={phoneNumber} onChange={setPhoneNumber} />
+                <p className="sal-auth-hint">We'll text a six-digit code to this number to confirm it's yours.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" disabled={sendPhoneCodeMutation.isPending || phoneNumber.replace(/\D/g, "").length !== 10} data-testid="button-send-phone-code">{sendPhoneCodeMutation.isPending ? "Sending…" : "Text me a code"}</Button>
+                  <Button type="button" variant="ghost" onClick={() => { setPhoneStep("idle"); setPhoneNumber(""); }} data-testid="button-cancel-phone">Cancel</Button>
                 </div>
-              )}
-
-              {phoneStep === "verify" && (
-                <div className="space-y-4 p-4 rounded-lg border bg-muted/30">
-                  <div className="text-center">
-                    <p className="text-sm font-medium mb-1">Enter Verification Code</p>
-                    <p className="text-xs text-muted-foreground">
-                      {codeSentVia === "sms"
-                        ? "We texted a 6-digit code to your phone. Codes expire in 10 minutes."
-                        : "We sent a 6-digit code to your email."}
-                    </p>
-                  </div>
-                  <div className="flex justify-center">
-                    <InputOTP
-                      maxLength={6}
-                      value={verifyCode}
-                      onChange={setVerifyCode}
-                      data-testid="input-phone-verify-code"
-                    >
-                      <InputOTPGroup>
-                        <InputOTPSlot index={0} />
-                        <InputOTPSlot index={1} />
-                        <InputOTPSlot index={2} />
-                        <InputOTPSlot index={3} />
-                        <InputOTPSlot index={4} />
-                        <InputOTPSlot index={5} />
-                      </InputOTPGroup>
-                    </InputOTP>
-                  </div>
-                  <div className="flex justify-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => verifyPhoneCodeMutation.mutate({ code: verifyCode })}
-                      disabled={verifyPhoneCodeMutation.isPending || verifyCode.length !== 6}
-                      data-testid="button-verify-phone-code"
-                    >
-                      {verifyPhoneCodeMutation.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                      ) : null}
-                      Verify
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setPhoneStep("enter");
-                        setVerifyCode("");
-                      }}
-                      data-testid="button-resend-phone-code"
-                    >
-                      Request another code after 10 minutes
-                    </Button>
-                  </div>
+              </form>
+            )}
+            {phoneStep === "verify" && (
+              <form className="sal-auth-form" onSubmit={(e) => { e.preventDefault(); verifyPhoneCodeMutation.mutate({ code: verifyCode }); }}>
+                <p>Enter the six-digit code we texted to <strong>{phoneNumber}</strong>.</p>
+                <CodeInput value={verifyCode} onChange={setVerifyCode} testId="input-phone-verify-code" />
+                <p className="sal-auth-hint">The code works for 10 minutes. If it doesn't arrive, wait until then before asking for another.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" disabled={verifyPhoneCodeMutation.isPending || verifyCode.length !== 6} data-testid="button-verify-phone-code">{verifyPhoneCodeMutation.isPending ? "Checking…" : "Confirm my phone"}</Button>
+                  <Button type="button" variant="ghost" onClick={() => { setPhoneStep("enter"); setVerifyCode(""); }} data-testid="button-resend-phone-code">Back</Button>
                 </div>
-              )}
+              </form>
+            )}
+          </>}
+        </section>
+
+        <section className="sal-auth-panel" aria-labelledby="settings-codes">
+          <h2 id="settings-codes">Sign-in codes</h2>
+          {securityQuery.isLoading ? <Skeleton className="h-10 w-full" /> : <>
+            <div className="flex items-start justify-between gap-5">
+              <p>
+                {codesOn
+                  ? security?.phoneVerified
+                    ? `On. We text a code to your phone ending in ${security?.phoneNumber?.replace(/\D/g, "").slice(-4)} each time you sign in, with email as a backup.`
+                    : "On. We email you a code each time you sign in. Verify your phone above to get texts instead."
+                  : security?.phoneVerified
+                    ? "Off. Turn this on to get a texted code each time you sign in. It helps keep other people out of your account."
+                    : "Off. Verify your phone above to turn this on."}
+              </p>
+              <Switch checked={codesOn} onCheckedChange={() => toggle2FAMutation.mutate()} aria-labelledby="settings-codes" className="mt-0.5"
+                disabled={toggle2FAMutation.isPending || staffMfaRequired || !security?.phoneVerified} data-testid="switch-toggle-2fa" />
             </div>
-          )}
-        </CardContent>
-      </Card>
+            {staffMfaRequired && <p className="sal-auth-hint">Staff accounts always need a code, so this can't be turned off.</p>}
+          </>}
+        </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Shield className="h-5 w-5" />
-            Multi-Factor Authentication (MFA)
-          </CardTitle>
-          <CardDescription>
-             When this is on, enter your password and then a code each time you sign in. We text verified phones; if text delivery fails, we can email a backup code to your verified address.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {securityQuery.isLoading ? (
-            <Skeleton className="h-10 w-full" />
-          ) : (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 rounded-lg border">
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-full ${security?.twoFactorEnabled || staffMfaRequired ? "bg-green-100 dark:bg-green-900/30" : "bg-muted"}`}>
-                    <Lock className={`h-4 w-4 ${security?.twoFactorEnabled || staffMfaRequired ? "text-green-700 dark:text-green-400" : "text-muted-foreground"}`} />
-                  </div>
-                  <div>
-                     <p className="text-sm font-medium">Sign-in verification code</p>
-                    <p className="text-xs text-muted-foreground">
-                      {security?.twoFactorEnabled || staffMfaRequired
-                         ? security?.phoneVerified
-                           ? `Text codes go to your verified phone ending in ${security?.phoneNumber?.replace(/\D/g, "").slice(-4)}. Email is available as a backup.`
-                           : "Email verification is active. Enroll and verify your phone above to switch to text codes."
-                         : "Turn this on to require a code every time you sign in."}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  {toggle2FAMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                  <Switch
-                    checked={!!security?.twoFactorEnabled || staffMfaRequired}
-                    onCheckedChange={() => {
-                      if (!security?.phoneVerified) {
-                        toast({
-                          title: "Phone verification required",
-                          description: "Please verify your phone number first before enabling MFA.",
-                          variant: "destructive",
-                        });
-                        return;
-                      }
-                      toggle2FAMutation.mutate();
-                    }}
-                    disabled={toggle2FAMutation.isPending || staffMfaRequired}
-                    data-testid="switch-toggle-2fa"
-                  />
-                </div>
+        {user?.role === "user" && (
+          <section className="sal-auth-panel" aria-labelledby="settings-access" data-testid="settings-family-access-link">
+            <h2 id="settings-access">Cases you've been invited to</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>See your identity check and sharing permissions for each one.</p>
+              <Button asChild variant="outline"><Link href="/family-access" data-testid="link-settings-family-access">View my access</Link></Button>
+            </div>
+          </section>
+        )}
+
+        {user?.role === "user" && (
+          <section className="sal-auth-panel" aria-labelledby="settings-documents">
+            <h2 id="settings-documents">Your documents</h2>
+            <p>Share things like wills, insurance policies or statements. Only you and our care team can see them.</p>
+            <div className="sal-auth-row sal-auth-row-stack">
+              <div className="sal-auth-field">
+                <Label htmlFor="document-case">Which case?</Label>
+                <Select value={selectedCertificateId} onValueChange={setSelectedCertificateId}>
+                  <SelectTrigger id="document-case" data-testid="select-document-case"><SelectValue placeholder="Choose a case" /></SelectTrigger>
+                  <SelectContent>{(certificatesQuery.data || []).map((certificate) => <SelectItem key={certificate.id} value={certificate.id}>{certificate.deceasedName}</SelectItem>)}</SelectContent>
+                </Select>
               </div>
-              {!security?.phoneVerified && (
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Smartphone className="h-3 w-3" />
-                  Verify your phone number above to use text MFA. Until then, sign-in codes use your verified email.
-                </p>
-              )}
-              {staffMfaRequired && (
-                <p className="text-xs text-muted-foreground">MFA is required for staff accounts and cannot be turned off.</p>
-              )}
+              <div className="sal-auth-field">
+                <Label htmlFor="document-type">What kind of document?</Label>
+                <Select value={docType} onValueChange={setDocType}>
+                  <SelectTrigger id="document-type" data-testid="select-doc-type"><SelectValue /></SelectTrigger>
+                  <SelectContent>{FAMILY_DOCUMENT_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {user?.role === "user" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              My Documents
-            </CardTitle>
-            <CardDescription>
-               Share documents with your Steps After Life team, such as ID, wills, insurance policies, or statements. Choose a document type, then choose up to 10 files. Only you and the team can see them.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={docType} onValueChange={setDocType}>
-                <SelectTrigger className="w-[220px]" data-testid="select-doc-type">
-                  <SelectValue placeholder="Document type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {FAMILY_DOCUMENT_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={selectedCertificateId} onValueChange={setSelectedCertificateId}>
-                <SelectTrigger className="w-[280px]" data-testid="select-document-case"><SelectValue placeholder="Choose case" /></SelectTrigger>
-                <SelectContent>{(certificatesQuery.data || []).map((certificate) => (
-                  <SelectItem key={certificate.id} value={certificate.id}>{certificate.deceasedName}</SelectItem>
-                ))}</SelectContent>
-              </Select>
-              <label className="inline-flex">
-                <input
-                  type="file"
-                  className="hidden"
-                  multiple
-                  accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files || []);
-                    if (files.length > 0) handleDocUpload(files);
-                    e.target.value = "";
-                  }}
-                  data-testid="input-upload-my-doc"
-                />
-                <Button variant="outline" size="sm" asChild disabled={isUploadingDoc}>
-                  <span className="cursor-pointer">
-                    {isUploadingDoc ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />}
-                     Upload documents
-                  </span>
-                </Button>
-              </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="button" onClick={() => uploadInput.current?.click()} disabled={isUploadingDoc || !selectedCertificateId} data-testid="button-upload-my-doc">
+                {isUploadingDoc ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="mr-2 h-4 w-4" aria-hidden="true" />}
+                {isUploadingDoc ? "Uploading…" : "Choose files"}
+              </Button>
+              <p className="sal-auth-hint">
+                {certificatesQuery.data?.length === 0 ? <>Add a <Link href="/upload" className="sal-auth-inline">death certificate</Link> first, so there's a case to attach them to.</>
+                  : selectedCertificateId ? "Up to 10 PDFs or images, 10 MB each." : "Choose a case first."}
+              </p>
+              <input ref={uploadInput} type="file" className="hidden" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" data-testid="input-upload-my-doc"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  if (files.length > 0) handleDocUpload(files);
+                  e.target.value = "";
+                }} />
             </div>
             {myDocsQuery.isLoading ? (
               <Skeleton className="h-10 w-full" />
             ) : myDocsQuery.data && myDocsQuery.data.length > 0 ? (
               <div className="space-y-2">
                 {myDocsQuery.data.map((doc: any) => (
-                  <div key={doc.id} className="text-sm p-2.5 rounded-lg border" data-testid={`row-my-doc-${doc.id}`}>
+                  <div key={doc.id} className="rounded-[3px] border bg-background p-3 text-sm" data-testid={`row-my-doc-${doc.id}`}>
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        <span className="truncate font-medium">{doc.label || doc.fileName}</span>
-                        <Badge variant="secondary" className="shrink-0 text-xs" data-testid={`badge-doc-type-${doc.id}`}>
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                                <span className="truncate font-medium">{doc.label || doc.fileName}</span>
+                        <Badge variant="secondary" className="shrink-0 text-sm" data-testid={`badge-doc-type-${doc.id}`}>
                           {FAMILY_DOCUMENT_TYPES.find((t) => t.value === doc.documentType)?.label || "Other"}
                         </Badge>
-                        <span className="text-xs text-muted-foreground shrink-0 hidden sm:inline">{new Date(doc.uploadedAt).toLocaleDateString()}</span>
+                        <span className="text-sm text-muted-foreground shrink-0 hidden sm:inline">{new Date(doc.uploadedAt).toLocaleDateString()}</span>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Button size="sm" variant="ghost" className="h-7 px-2" asChild data-testid={`button-view-my-doc-${doc.id}`}>
-                          <a href={doc.objectPath} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" /></a>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button size="sm" variant="ghost" className="h-9 px-2" asChild data-testid={`button-view-my-doc-${doc.id}`}>
+                          <a href={doc.objectPath} target="_blank" rel="noopener noreferrer" aria-label={`Open ${doc.label || doc.fileName}`}><ExternalLink className="h-4 w-4" /></a>
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-destructive"
-                          onClick={() => deleteDocMutation.mutate(doc.id)}
-                          disabled={deleteDocMutation.isPending}
-                          data-testid={`button-delete-my-doc-${doc.id}`}
-                        >
+                        <Button size="sm" variant="ghost" className="h-9 px-2 text-destructive" onClick={() => setRemovingDocId(doc.id)} aria-label={`Remove ${doc.label || doc.fileName}`} data-testid={`button-delete-my-doc-${doc.id}`}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
+                    {removingDocId === doc.id && (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3" role="alert">
+                        <p className="mr-auto">Remove this document? You and our team will no longer be able to see it.</p>
+                        <Button size="sm" variant="destructive" onClick={() => deleteDocMutation.mutate(doc.id)} disabled={deleteDocMutation.isPending} data-testid={`button-confirm-delete-my-doc-${doc.id}`}>Remove</Button>
+                        <Button size="sm" variant="outline" onClick={() => setRemovingDocId(null)}>Keep it</Button>
+                      </div>
+                    )}
                     {doc.analysis?.status === "pending" && (
-                       <div className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
-                         <Loader2 className="h-3 w-3 animate-spin" /> Scanning document for recurring payments…
+                       <div className="mt-2 text-sm text-muted-foreground flex items-center gap-1">
+                         <Loader2 className="h-3 w-3 animate-spin" /> Looking for bills and recurring payments…
                        </div>
                      )}
                      {doc.analysis?.status === "failed" && (
-                       <div className="mt-2 flex items-center justify-between gap-2 text-xs text-destructive">
-                         <span>Document scan failed. No account was created.</span>
-                         <Button size="sm" variant="outline" onClick={() => retryAnalysisMutation.mutate(doc.id)} disabled={retryAnalysisMutation.isPending}>Retry scan</Button>
+                       <div className="mt-2 flex items-center justify-between gap-2 text-sm text-destructive">
+                         <span>We couldn't scan this document.</span>
+                         <Button size="sm" variant="outline" onClick={() => retryAnalysisMutation.mutate(doc.id)} disabled={retryAnalysisMutation.isPending}>Try again</Button>
                        </div>
                      )}
                      {doc.analysis?.status === "completed" && doc.analysis.suggestions?.length === 0 && (
-                       <p className="mt-2 text-xs text-muted-foreground">
-                         Scan complete. No recurring payments were identified.
+                       <p className="mt-2 text-sm text-muted-foreground">
+                         We found no recurring payments in this document.
                        </p>
                      )}
                      {!!doc.analysis?.suggestions?.filter((s: any) => s.status === "pending").length && (
-                       <div className="mt-3 space-y-2 rounded-md bg-muted/40 p-2">
+                       <div className="mt-3 space-y-2 rounded-md bg-muted/40 p-3">
                           <div>
-                            <p className="text-xs font-medium">Bills and recurring payments found</p>
-                            <p className="text-xs text-muted-foreground">Review each suggestion below. Nothing is changed or cancelled automatically.</p>
+                            <p className="text-sm font-medium">Bills and recurring payments found</p>
+                            <p className="text-sm text-muted-foreground">Review each suggestion below. Nothing is changed or cancelled automatically.</p>
                           </div>
                          {doc.analysis.suggestions.filter((s: any) => s.status === "pending").map((s: any) => (
-                           <div key={s.id} className="rounded border bg-background p-2 space-y-2">
+                           <div key={s.id} className="space-y-3 rounded-[3px] border bg-background p-3">
                              <div className="flex items-start justify-between gap-2">
                                <div>
                                  <p className="font-medium">{s.merchantName}</p>
-                                 <p className="text-xs text-muted-foreground">{s.description}{s.amountCents != null ? ` · $${(s.amountCents / 100).toFixed(2)}` : ""}{s.frequency ? ` · ${s.frequency}` : ""}</p>
+                                 <p className="text-sm text-muted-foreground">{s.description}{s.amountCents != null ? ` · $${(s.amountCents / 100).toFixed(2)}` : ""}{s.frequency ? ` · ${s.frequency}` : ""}</p>
                                </div>
                                <Badge variant="outline">{s.confidence || "low"} confidence</Badge>
                              </div>
                              <div className="rounded-md border border-primary/20 bg-primary/5 p-2">
-                               <p className="text-xs font-medium">What to do next</p>
-                               <p className="mt-1 text-xs text-muted-foreground">{s.recommendedAction || "Review this item with the concierge team before taking action."}</p>
+                               <p className="text-sm font-medium">What to do next</p>
+                               <p className="mt-1 text-sm text-muted-foreground">{s.recommendedAction || "Review this item with the concierge team before taking action."}</p>
                              </div>
                              <div className="flex flex-wrap items-center gap-2">
                                <Select value={s.category} onValueChange={(category) => updateSuggestionMutation.mutate({ id: s.id, category })}>
@@ -597,7 +384,7 @@ export default function SettingsPage() {
                                    <SelectItem value="miscellaneous">Miscellaneous</SelectItem>
                                  </SelectContent>
                                </Select>
-                               <Button size="sm" onClick={() => confirmSuggestionMutation.mutate(s.id)} disabled={confirmSuggestionMutation.isPending}>Add for concierge review</Button>
+                               <Button size="sm" onClick={() => confirmSuggestionMutation.mutate(s.id)} disabled={confirmSuggestionMutation.isPending}>Add for our team to review</Button>
                                <Button size="sm" variant="ghost" onClick={() => updateSuggestionMutation.mutate({ id: s.id, status: "dismissed" })}>Dismiss</Button>
                              </div>
                            </div>
@@ -607,12 +394,12 @@ export default function SettingsPage() {
                   </div>
                 ))}
               </div>
-             ) : (
-               <p className="text-sm text-muted-foreground" data-testid="text-no-documents">No documents saved yet. Choose a type and upload a file when you are ready.</p>
+            ) : (
+              <p className="sal-auth-hint" data-testid="text-no-documents">Nothing here yet.</p>
             )}
-          </CardContent>
-        </Card>
-      )}
-    </div>
+          </section>
+        )}
+      </div>
+    </AppFormPage>
   );
 }

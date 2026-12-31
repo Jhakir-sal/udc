@@ -82,14 +82,14 @@ async function expectEntryLinks(page: Page) {
   const nav = page.getByRole("navigation", { name: "Public navigation" });
   for (const [label, href] of [
     ["Sign in", "/login"],
-    ["Partner portal", "/blockchain"],
+    ["Partner portal", "/partner-portal"],
     ["Get started", "/get-started"],
   ]) {
     await expect(nav.first().getByRole("link", { name: label })).toHaveAttribute("href", href);
   }
   await page.setViewportSize({ width: 768, height: 720 });
   await page.getByRole("button", { name: "Open navigation menu" }).click();
-  for (const href of ["/login", "/blockchain", "/get-started"]) {
+  for (const href of ["/login", "/partner-portal", "/get-started"]) {
     await expect(nav.last().locator(`a[href="${href}"]`)).toHaveCount(1);
   }
   await page.setViewportSize({ width: 1536, height: 720 });

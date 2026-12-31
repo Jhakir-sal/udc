@@ -274,7 +274,8 @@ function AppContent() {
     if (path === "/heartplan") return withPublicShell(<HeartPlanRegister />);
     if (path === "/heartplan-register") return withPublicShell(<HeartPlanRegister />);
     if (path === "/forgot-password") return withPublicShell(<ForgotPassword />);
-    if (path === "/blockchain") return withPublicShell(<BlockchainPortal />);
+    if (path === "/partner-portal") return withPublicShell(<BlockchainPortal />);
+    if (path === "/blockchain") return <CanonicalRedirect to="/partner-portal" />; // old address
     if (path === "/demo") return withPublicShell(<DemoExperienceSelector />);
     if (path === "/demo/heartplan") return withPublicShell(<DemoHeartPlanExperience />);
     if (path === "/demo/family") return withPublicShell(<DemoFamilyExperience />);
@@ -299,7 +300,7 @@ function AppContent() {
   // signed-out-only registration or partner portal pages.
   if (isDemoAccount && (path === "/register" || path === "/family-register")) return <CanonicalRedirect to="/demo/family" />;
   if (isDemoAccount && path === "/heartplan-register") return <CanonicalRedirect to="/demo/heartplan" />;
-  if (isDemoAccount && path === "/blockchain") return <CanonicalRedirect to="/demo/partner" />;
+  if (isDemoAccount && (path === "/partner-portal" || path === "/blockchain")) return <CanonicalRedirect to="/demo/partner" />;
   // Invitation acceptance remains reachable for ordinary signed-in users too,
   // so the API can explain when the current account is not the invited member.
   if (path === "/family-register") return withPublicShell(<FamilyRegister />);
@@ -364,7 +365,7 @@ function AppContent() {
     if (!onboardingQuery.data.certificateId && !onboardingQuery.data.complete) {
       // The dashboard reminder sends people who skipped the ID check here.
       if (path === "/complete-verification") return withPublicShell(<CompleteVerification />);
-      if (path !== "/" && path !== "/upload") return <CanonicalRedirect to="/" />;
+      if (path !== "/" && path !== "/upload" && path !== "/settings") return <CanonicalRedirect to="/" />;
       return <AuthenticatedApp isPlanner={false} showDemoSwitcher={demoSelectorEligible} registrationCaseId={onboardingQuery.data.certificateId} />;
     }
     if (!onboardingQuery.data.complete && !mayReturnToDashboardAfterIdFailure) {

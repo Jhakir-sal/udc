@@ -17,7 +17,9 @@ test("certificate form validates required and conditional fields before submissi
     });
   });
 
+  // The old address still works.
   await page.goto("/blockchain");
+  await expect(page).toHaveURL(/\/partner-portal$/);
   await page.getByTestId("button-skip-upload").click();
   await page.getByTestId("button-create-blockchain").click();
   await expect(page.getByText("Full legal name is required")).toBeVisible();

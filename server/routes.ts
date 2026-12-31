@@ -6383,7 +6383,7 @@ Return ONLY the JSON object, no markdown, no explanation.`
       // Create notification for certificate upload
       await storage.createNotification({
         certificateId: certificate.id,
-        message: `Death certificate for ${certificate.deceasedName} has been uploaded and encrypted on the blockchain.`,
+        message: `Death certificate for ${certificate.deceasedName} has been uploaded and saved securely.`,
         type: "certificate_uploaded"
       });
 
@@ -9479,14 +9479,14 @@ Return ONLY valid JSON:
       });
 
       const statusMessage = certStatus === "verified"
-        ? "AI verification passed — certificate is verified."
+        ? "The scan passed our check, and the certificate is verified."
         : !documentUrl
-        ? "Certificate created without a scanned document — the SAL concierge team will collect and verify the document."
-        : "AI verification flagged for manual review — the SAL concierge team will verify this certificate.";
+        ? "There's no scan yet. Our care team will collect the certificate and check it."
+        : "Our care team will review the certificate.";
 
       await storage.createNotification({
         certificateId: certificate.id,
-        message: `Blockchain certificate created by ${submitterOrganization} (${submitterName}). ${statusMessage}`,
+        message: `Certificate record created by ${submitterOrganization} (${submitterName}). ${statusMessage}`,
         type: "certificate_created_by_external",
       });
 
@@ -9666,7 +9666,7 @@ Return ONLY valid JSON:
         blockchainId,
         certificateNumber,
         blockchainHash: updated?.blockchainHash,
-        message: "Death certificate successfully created and recorded on blockchain"
+        message: "Death certificate record created"
       });
     } catch (error) {
       console.error("Error creating funeral home certificate:", error);

@@ -91,7 +91,7 @@ const categoryLabels: Record<AccountCategory, string> = {
 };
 
 const statusColors = {
-  active: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  active: "bg-chart-3/20 text-foreground",
   pending_action: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
   suspended: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
   closed: "bg-green-500/10 text-green-700 dark:text-green-400",
@@ -274,13 +274,13 @@ function AccountCard({
               </Badge>
             )}
             {account.addedBy && (
-              <Badge variant="outline" className={`text-xs ${account.addedBy === "sal_team" ? "border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-400" : "border-green-300 text-green-700 dark:border-green-700 dark:text-green-400"}`} data-testid={`badge-added-by-${account.id}`}>
+              <Badge variant="outline" className={`text-xs ${account.addedBy === "sal_team" ? "border-chart-3 text-foreground" : "border-green-300 text-green-700 dark:border-green-700 dark:text-green-400"}`} data-testid={`badge-added-by-${account.id}`}>
                 {account.addedBy === "sal_team" ? <Briefcase className="h-3 w-3 mr-1" /> : <UserCheck className="h-3 w-3 mr-1" />}
                  {account.addedBy === "sal_team" ? "Steps After Life team" : "Added by family"}
               </Badge>
             )}
             {account.responsibleParty && (
-              <Badge className={`text-xs ${account.responsibleParty === "family" ? "bg-purple-500/10 text-purple-700 dark:text-purple-400" : "bg-blue-500/10 text-blue-700 dark:text-blue-400"}`} data-testid={`badge-responsible-${account.id}`}>
+              <Badge className={`text-xs ${account.responsibleParty === "family" ? "bg-accent/20 text-foreground" : "bg-chart-3/20 text-foreground"}`} data-testid={`badge-responsible-${account.id}`}>
                  {account.responsibleParty === "family"
                    ? (account.status === "closed" || account.status === "suspended" || account.taskCompletionStatus === "successful"
                      ? "Assigned to your family" : "Your action is needed")
@@ -342,7 +342,7 @@ function AccountCard({
               })()}
             </div>
             {account.completedBy && (
-              <Badge variant="outline" className={`text-xs ${account.completedBy === "sal_team" ? "border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-400" : "border-green-300 text-green-700 dark:border-green-700 dark:text-green-400"}`} data-testid={`badge-completed-by-${account.id}`}>
+              <Badge variant="outline" className={`text-xs ${account.completedBy === "sal_team" ? "border-chart-3 text-foreground" : "border-green-300 text-green-700 dark:border-green-700 dark:text-green-400"}`} data-testid={`badge-completed-by-${account.id}`}>
                 Completed by {account.completedBy === "sal_team" ? "SAL Team" : "Family"}
               </Badge>
             )}

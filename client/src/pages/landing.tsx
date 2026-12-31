@@ -24,7 +24,7 @@ const steps = [
 const faqs = [
   ["Which option should I choose?", "If someone has died, create a family account. If you are planning for yourself, create a HeartPlan. If neither feels right, call us and we'll talk it through."],
   ["What does it cost?", "A HeartPlan is free to begin. For support after a loss, our team will talk through the service plans with you, and you'll see the price before you pay."],
-  ["How do you keep personal details private?", "An approved partner enters the certificate details, and the portal creates a Blockchain ID: a secure record number used in place of personal details. Our care team uses that number to find the case, so names and Social Security numbers stay protected."],
+  ["How do you keep personal details private?", "An approved partner enters the certificate details, and the portal creates a Record ID: a secure record number used in place of personal details. Our care team uses that number to find the case, so names and Social Security numbers stay protected."],
   ["Why do you need to verify my identity?", "We handle sensitive accounts and documents. Verifying who you are helps make sure only the right people can act for your loved one."],
   ["Who can see my HeartPlan?", "Your plan is private unless you choose to share it."],
   ["What if my loved one already had a HeartPlan?", "Let us know through the Report a loss link at the bottom of this page, or call us."],

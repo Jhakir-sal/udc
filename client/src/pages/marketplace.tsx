@@ -43,7 +43,7 @@ function Directory() {
         <h1 className="font-serif text-4xl leading-[1.05] tracking-tight sm:text-5xl">A steadier way to find support.</h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">A considered directory of providers for the practical work ahead, whether you are managing a loss or preparing your own plan.</p>
       </header>
-      <section className="mt-8 rounded-[1.35rem] border border-primary/10 bg-card/90 p-4 shadow-[0_16px_40px_hsl(156_17%_24%_/.07)] sm:p-5">
+      <section className="mt-8 rounded-[1.35rem] border border-primary/10 bg-card/90 p-4 shadow-[0_16px_40px_hsl(145_16%_23%_/.07)] sm:p-5">
         <div className="grid gap-3 md:grid-cols-[1fr_220px_190px]">
           <div className="relative"><Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} className="h-11 pl-10" placeholder="Search by provider or service" aria-label="Search providers" /></div>
           <Select value={category} onValueChange={setCategory}><SelectTrigger className="h-11"><SelectValue placeholder="All services" /></SelectTrigger><SelectContent><SelectItem value="all">All services</SelectItem>{activeCategories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>

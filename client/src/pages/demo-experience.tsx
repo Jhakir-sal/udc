@@ -1259,10 +1259,10 @@ export function DemoPartnerExperience() {
     if (!context) return;
     context.fillStyle = "#fffdf7";
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.strokeStyle = "#29483b";
+    context.strokeStyle = "#32453a";
     context.lineWidth = 10;
     context.strokeRect(35, 35, canvas.width - 70, canvas.height - 70);
-    context.fillStyle = "#29483b";
+    context.fillStyle = "#32453a";
     context.textAlign = "center";
     context.font = "bold 38px serif";
     context.fillText("DEMONSTRATION DEATH CERTIFICATE", 600, 120);
@@ -1426,7 +1426,7 @@ export function DemoPartnerExperience() {
               {field("place", "Place of Death", "City, County, State", true)}
               {field("cause", "Cause of Death", "Synthetic example only", true)}
               <p className="rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
-                Demo only: Create Blockchain Certificate below creates a local
+                Demo only: Create Record below creates a local
                 synthetic result and never calls the real certificate API.
               </p>
               <Button
@@ -1435,7 +1435,7 @@ export function DemoPartnerExperience() {
                 disabled={!canSubmit}
                 data-testid="button-demo-create-certificate"
               >
-                Create Blockchain Certificate
+                Create Record
               </Button>
             </CardContent>
           </Card>
@@ -1546,27 +1546,27 @@ function PartnerResults({
               Certificate Created Successfully
             </CardTitle>
             <CardDescription>
-              Explicitly synthetic result. No blockchain or registry record was
+              Explicitly synthetic result. No registry record was
               created.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <Label className="text-xs text-muted-foreground">
-                Synthetic Blockchain ID
+                Synthetic Record ID
               </Label>
               <div className="mt-1 flex gap-2">
                 <code className="flex-1 rounded border bg-background p-2 text-sm">
-                  demo-chain-2026-001
+                  demo-record-2026-001
                 </code>
                 <Button
                   variant="outline"
                   size="icon"
                   onClick={() => {
-                    navigator.clipboard?.writeText("demo-chain-2026-001");
+                    navigator.clipboard?.writeText("demo-record-2026-001");
                     setCopied(true);
                   }}
-                  aria-label="Copy synthetic blockchain ID"
+                  aria-label="Copy synthetic Record ID"
                 >
                   {copied ? (
                     <CheckCircle2 className="h-4 w-4" />
@@ -1584,7 +1584,7 @@ function PartnerResults({
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">
-                Synthetic Blockchain Hash
+                Synthetic Record Code
               </Label>
               <p className="break-all font-mono text-xs text-muted-foreground">
                 demo-hash-8f3c1a7b-2026

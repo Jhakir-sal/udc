@@ -170,7 +170,7 @@ export default function FuneralHomePortal() {
       setLastResult(data);
       toast({
         title: "Certificate Created",
-        description: `Blockchain ID: ${data.blockchainId}`,
+        description: `Record ID: ${data.blockchainId}`,
       });
       form.reset();
     },
@@ -321,7 +321,7 @@ export default function FuneralHomePortal() {
               Funeral Home Portal
             </h1>
             <p className="text-muted-foreground">
-              Create and manage death certificates with blockchain verification
+              Create and manage death certificate records
             </p>
           </div>
         </div>
@@ -396,8 +396,8 @@ export default function FuneralHomePortal() {
               Create Death Certificate
             </CardTitle>
             <CardDescription>
-              Enter the deceased's information to generate a blockchain-verified
-              certificate
+              Enter the deceased's information to create a
+              certificate record
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -588,7 +588,7 @@ export default function FuneralHomePortal() {
                   ) : (
                     <>
                       <FileCheck className="mr-2 h-4 w-4" />
-                      Create Blockchain Certificate
+                      Create Record
                     </>
                   )}
                 </Button>
@@ -609,7 +609,7 @@ export default function FuneralHomePortal() {
               <CardContent className="space-y-4">
                 <div>
                   <Label className="text-xs text-muted-foreground">
-                    Blockchain ID
+                    Record ID
                   </Label>
                   <div className="flex items-center gap-2 mt-1">
                     <code className="flex-1 p-2 bg-background rounded border text-sm font-mono break-all">
@@ -641,7 +641,7 @@ export default function FuneralHomePortal() {
 
                 <div>
                   <Label className="text-xs text-muted-foreground">
-                    Blockchain Hash
+                    Record Code
                   </Label>
                   <p className="font-mono text-xs mt-1 text-muted-foreground break-all">
                     {lastResult.blockchainHash}
@@ -651,8 +651,8 @@ export default function FuneralHomePortal() {
                 <Separator />
 
                 <p className="text-sm text-muted-foreground">
-                  This certificate has been securely recorded on the blockchain
-                  and can be verified using the certificate number.
+                  This certificate has been securely recorded
+                  and can be checked using the certificate number.
                 </p>
               </CardContent>
             </Card>
