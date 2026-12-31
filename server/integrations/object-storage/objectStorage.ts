@@ -97,6 +97,11 @@ export class ObjectStorageService {
     return getContainerName("AZURE_STORAGE_PRIVATE_CONTAINER", PRIVATE_CONTAINER_DEFAULT);
   }
 
+  /** Read-only check that the private container can be reached. */
+  async checkConnection(): Promise<void> {
+    await getBlobServiceClient().getContainerClient(this.getPrivateObjectDir()).getProperties();
+  }
+
   async searchPublicObject(filePath: string): Promise<BlobClient | null> {
     const container = getBlobServiceClient().getContainerClient(
       getContainerName("AZURE_STORAGE_PUBLIC_CONTAINER", PUBLIC_CONTAINER_DEFAULT),

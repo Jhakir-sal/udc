@@ -321,7 +321,10 @@ post-cutover reconciliation still need an Azure rehearsal.
 
 `GET /healthz` is a read-only probe that returns the running commit. It answers
 only after startup has finished and does not check the database afterwards. Use
-it for the App Service health check. Review existing
+it for the App Service health check. `GET /status` is a public page for people:
+it checks the database and file storage, shows whether email is configured, and
+returns 503 if anything needs attention. Do not use it as the App Service probe,
+because an outage elsewhere would make Azure restart a working app. Review existing
 request/response logging for sensitive data, then set alerts for availability,
 errors, database/storage failures, webhook failures, campaign delivery and
 provider spend without exposing user data.
