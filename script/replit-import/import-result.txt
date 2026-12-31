@@ -1,0 +1,157 @@
+(node:54473) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Replit activity (UTC)
+  newest case event: 2026-11-13 19:05:25.755572
+  newest HeartPlan event: 2026-12-30 16:24:26.841156
+  newest account: 2026-11-18 16:19:06.984123
+  demo accounts: 2; accounts without a password: 1
+
+Copying
+  certificates: 1
+  company_directory: 25
+  company_notification_audit_events: 4
+  concierge_inquiries: 2
+  family_signup_consent_records: 6
+  hard_asset_valuations: 5
+  heart_plan_consent_records: 36
+  heart_plan_deletion_jobs: 8
+  orsa_bulk_sms_runs: 4
+  orsa_email_campaign_compliance: 1
+  orsa_email_campaign_contacts: 6534
+  orsa_email_campaign_deliveries: 8266
+  orsa_email_campaign_previews: 71
+  orsa_email_campaign_runs: 34
+  orsa_email_warmup_attempts: 4964 (6 already in Azure)
+  orsa_email_warmup_settings: 1
+  orsa_roster_audits: 3288
+  orsa_roster_members: 8075
+  orsa_sms_campaign: 1607
+  outreach_contacts: 78
+  outreach_deliveries: 56
+  outreach_templates: 5
+  sms_messages: 35
+  users: 21 (2 matched to existing Azure rows, 2 already in Azure)
+  case_events: 36
+  case_identity_reviews: 1
+  case_tasks: 9
+  connected_accounts: 9
+  estate_referrals: 1
+  family_documents: 5
+  family_invitations: 1
+  heart_plans: 11
+  life_insurance_policies: 2
+  lpoa_documents: 4
+  orsa_bulk_sms_recipients: 28339
+  case_family_memberships: 1
+  company_death_notices: 1
+  document_account_links: 1
+  family_document_analyses: 5
+  family_document_notices: 5
+  family_invitation_challenges: 1
+  heart_plan_intakes: 8
+  notifications: 21
+  plan_assets: 1
+  plan_contacts: 3
+  plan_discovery_sessions: 2
+  plan_events: 133
+  plan_letters: 1
+  plan_wishes: 5
+  case_family_authorizations: 1
+  family_document_suggestions: 4
+  plan_discovery_items: 15
+
+Verified 61753 rows, value by value.
+  email campaign runs paused: 27
+  campaign email sending switched off: 1
+  HeartPlan reminders held for 14 days: 3
+Merged IDs (needed when copying the uploaded files):
+  users 3b29d1cc-d198-4b8b-be98-562657182c6c -> f0aefac5-0ce9-40b5-ae77-82391849f429
+  users 87912a63-93db-45b1-b526-7c907f9b1945 -> 82a4b8b8-1259-4a3d-bef3-89136fe207cc
+
+REHEARSAL ONLY. Everything was undone; Azure is unchanged.
+Azure backup point just before the import (UTC): 2026-12-30T19:25:02Z
+(node:55578) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Replit activity (UTC)
+  newest case event: 2026-11-13 19:05:25.755572
+  newest HeartPlan event: 2026-12-30 16:24:26.841156
+  newest account: 2026-11-18 16:19:06.984123
+  demo accounts: 2; accounts without a password: 1
+
+Copying
+  certificates: 1
+  company_directory: 25
+  company_notification_audit_events: 4
+  concierge_inquiries: 2
+  family_signup_consent_records: 6
+  hard_asset_valuations: 5
+  heart_plan_consent_records: 36
+  heart_plan_deletion_jobs: 8
+  orsa_bulk_sms_runs: 4
+  orsa_email_campaign_compliance: 1
+  orsa_email_campaign_contacts: 6534
+  orsa_email_campaign_deliveries: 8266
+  orsa_email_campaign_previews: 71
+  orsa_email_campaign_runs: 34
+  orsa_email_warmup_attempts: 4964 (6 already in Azure)
+  orsa_email_warmup_settings: 1
+  orsa_roster_audits: 3288
+  orsa_roster_members: 8075
+  orsa_sms_campaign: 1607
+  outreach_contacts: 78
+  outreach_deliveries: 56
+  outreach_templates: 5
+  sms_messages: 35
+  users: 21 (2 matched to existing Azure rows, 2 already in Azure)
+  case_events: 36
+  case_identity_reviews: 1
+  case_tasks: 9
+  connected_accounts: 9
+  estate_referrals: 1
+  family_documents: 5
+  family_invitations: 1
+  heart_plans: 11
+  life_insurance_policies: 2
+  lpoa_documents: 4
+  orsa_bulk_sms_recipients: 28339
+  case_family_memberships: 1
+  company_death_notices: 1
+  document_account_links: 1
+  family_document_analyses: 5
+  family_document_notices: 5
+  family_invitation_challenges: 1
+  heart_plan_intakes: 8
+  notifications: 21
+  plan_assets: 1
+  plan_contacts: 3
+  plan_discovery_sessions: 2
+  plan_events: 133
+  plan_letters: 1
+  plan_wishes: 5
+  case_family_authorizations: 1
+  family_document_suggestions: 4
+  plan_discovery_items: 15
+
+Verified 61753 rows, value by value.
+  email campaign runs paused: 27
+  campaign email sending switched off: 1
+  HeartPlan reminders held for 14 days: 3
+Merged IDs (needed when copying the uploaded files):
+  users 3b29d1cc-d198-4b8b-be98-562657182c6c -> f0aefac5-0ce9-40b5-ae77-82391849f429
+  users 87912a63-93db-45b1-b526-7c907f9b1945 -> 82a4b8b8-1259-4a3d-bef3-89136fe207cc
+
+IMPORTED. The data is now in Azure.
