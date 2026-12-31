@@ -106,7 +106,7 @@ resource blobs 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
     cors: {
       corsRules: [
         {
-          allowedOrigins: ['https://${webName}.azurewebsites.net']
+          allowedOrigins: ['https://app.stepsafterlife.com', 'https://${webName}.azurewebsites.net']
           allowedMethods: ['PUT']
           allowedHeaders: ['Content-Type', 'x-ms-blob-type']
           exposedHeaders: []

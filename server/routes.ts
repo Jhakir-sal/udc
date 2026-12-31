@@ -6,6 +6,7 @@ import { registerDisabledNaicSearch } from "./naicSafety";
 import { registerDisabledRelativesSearch } from "./relativesSearchSafety";
 import { registerCompanyReportingResearch } from "./companyReportingResearch";
 import { matchesMfaCode } from "./verificationCodePurpose";
+import { registerPartnerUploadRoute } from "./partnerUpload";
 import { z } from "zod";
 import { setupAuth, registerAuthRoutes, isAuthenticated, createPasswordLoginHandler } from "./auth";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./integrations/object-storage";
@@ -1129,7 +1130,8 @@ export async function registerRoutes(
     }
   });
 
-  registerObjectStorageRoutes(app);
+  registerObjectStorageRoutes(app, isAuthenticated);
+  registerPartnerUploadRoute(app, new ObjectStorageService());
 
   // Funeral-home upload invitations are capabilities, not grants of case access.
   const inviteTokenHash = (token: string) => crypto.createHash("sha256").update(token).digest("hex");

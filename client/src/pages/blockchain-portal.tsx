@@ -290,20 +290,12 @@ export default function BlockchainPortal() {
 
     try {
       setUploadProgress(10);
-      const urlRes = await fetch("/api/uploads/request-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
-      });
-      if (!urlRes.ok) {
-        const errBody = await urlRes.text();
-        throw new Error(`Upload setup failed: ${errBody}`);
+      const uploadRes = await fetch("/api/blockchain/upload", { method: "POST", body: file, headers: { "Content-Type": file.type } });
+      if (!uploadRes.ok) {
+        const failure = await uploadRes.json().catch(() => null);
+        throw new Error(failure?.error || "File upload failed — please try again");
       }
-      const { uploadURL, objectPath } = await urlRes.json();
-
-      setUploadProgress(30);
-      const uploadRes = await fetch(uploadURL, { method: "PUT", body: file, headers: { "Content-Type": file.type, "x-ms-blob-type": "BlockBlob" } });
-      if (!uploadRes.ok) throw new Error("File upload failed — please try again");
+      const { objectPath } = await uploadRes.json();
 
       setDocumentObjectPath(objectPath);
       setUploadProgress(50);

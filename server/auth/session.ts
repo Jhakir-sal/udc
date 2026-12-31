@@ -5,6 +5,7 @@ import type { Express, Request, RequestHandler } from "express";
 import connectPg from "connect-pg-simple";
 import { authStorage } from "./storage";
 import { requiresMfa } from "../authPolicy";
+import { normalizeForwardedAddress } from "../callerAddress";
 import { issueMfaChallenge } from "../mfa";
 import { setupOidcStrategy, type EntraOidcSession } from "./strategies/oidc";
 
@@ -62,6 +63,7 @@ function updateUserSession(
 
 export async function setupAuth(app: Express, store?: Store): Promise<void> {
   app.set("trust proxy", 1);
+  app.use(normalizeForwardedAddress);
   app.use(getSession(store));
   app.use(passport.initialize());
   app.use(passport.session());

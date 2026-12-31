@@ -128,8 +128,7 @@ export default function HeartPlanVault() {
     queryClient.invalidateQueries({ queryKey: ["/api/heartplan"] });
     queryClient.invalidateQueries({ queryKey: ["/api/heartplan/storage"] });
     if (failed.length === 0) {
-      toast({ title: uploaded === 1 ? "Document stored" : `${uploaded} documents stored`, description: "Kept safe in your private vault." });
-      await advance.advanceAfterSave();
+      toast({ title: uploaded === 1 ? "Document stored" : `${uploaded} documents stored`, description: "Kept safe in your private vault. Add another, or continue when you're ready." });
     } else {
       toast({ title: `${uploaded} uploaded, ${failed.length} failed`, description: `Failed: ${failed.join(", ")}`, variant: "destructive" });
     }
